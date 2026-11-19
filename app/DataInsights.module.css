@@ -1337,6 +1337,9 @@
   outline-offset: 1px;
 }
 .swipeTrack {
+  /* Contain absolutely positioned screen-reader text in off-screen panels;
+     otherwise it widens the page and Safari lets it pan sideways. */
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 100%;
@@ -1503,7 +1506,8 @@
   min-height: 36px;
   font-size: 13px;
 }
-.aoLists {
+.aoLists,
+.aoFngSection {
   margin-top: 28px;
 }
 .aoTable {

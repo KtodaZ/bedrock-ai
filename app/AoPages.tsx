@@ -331,7 +331,10 @@ function AoProfile({ data, site }: { data: ExplorerData; site: string }) {
         />
       </section>
       <AoWeekdays detail={detail} other={other} />
-      <section aria-labelledby="ao-fngs-heading">
+      <section
+        className={styles.aoFngSection}
+        aria-labelledby="ao-fngs-heading"
+      >
         <div className={styles.chartTitle}>
           <h2 id="ao-fngs-heading">Bedrock FNGs who started here</h2>
           <p>{plural(detail.fngs.length, "FNG")} in this period</p>
