@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import styles from "./history.module.css";
@@ -35,15 +35,14 @@ export default function ChatHistory({ signedIn }: { signedIn: boolean }) {
       return body;
     },
   });
-  // Clear the password after the session is established; never persist it in the browser.
-  useEffect(() => { if (authenticated) setPassword(""); }, [authenticated]);
-
   async function signIn(event: React.FormEvent) {
     event.preventDefault(); setSigningIn(true); setAuthError("");
     try {
       const res = await fetch("/api/admin/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error);
+      // Clear the password after the session is established; never persist it in the browser.
+      setPassword("");
       setAuthenticated(true);
     } catch (err) { setAuthError(err instanceof Error ? err.message : "Couldn't sign in. Try again."); }
     finally { setSigningIn(false); }

@@ -10,15 +10,14 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.21",
-    "alasql": "^4.17.0",
+    "@vercel/blob": "^2.8.2",
     "mongodb": "^7.7.0",
-    "next": "16.1.6",
+    "next": "16.5.0",
     "openai": "^6.27.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "^10.1.0",
-    "sql.js": "^1.14.1",
-    "@vercel/blob": "^2.8.2"
+    "sql.js": "^1.14.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -27,8 +26,11 @@
     "@types/react-dom": "^19",
     "@types/sql.js": "^1.4.9",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "16.5.0",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "zod": "^4.6.7"
   }
 }
