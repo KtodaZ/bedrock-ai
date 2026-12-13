@@ -148,43 +148,71 @@ export default function AppShell({ children, scroll = true, askAboutView = false
   );
 }
 
-/** Ask a question in a fresh chat and open it. */
+/**
+ * Asks in a new chat and opens /ask. Returns false (and stays put) when the question
+ * can't be sent. A lock stops a double tap from sending, and paying for, the question twice.
+ */
 export function useAskQuestion() {
   const { session } = useChatSession();
   const router = useRouter();
-  return (question: string) => {
+  const busy = useRef(false);
+  const [error, setError] = useState("");
+  const ask = (question: string): boolean => {
+    if (busy.current) return false;
     const q = question.trim();
-    if (!q) return;
-    session.startNewChat();
-    session.sendMessage(q);
+    if (!q) return false;
+    if (q.length > MAX_QUESTION) { setError(`Questions can be up to ${MAX_QUESTION.toLocaleString("en-US")} characters.`); return false; }
+    busy.current = true;
+    if (!session.askInNewChat(q)) {
+      busy.current = false;
+      setError("Chat isn’t ready yet. Try again in a moment.");
+      return false;
+    }
+    setError("");
     router.push("/ask");
+    return true;
   };
+  return { ask, error };
 }
+export const MAX_QUESTION = 2000;
 
+/** A native modal dialog: the page behind it is inert, Escape closes it, and focus returns to the opener. */
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const id = useId();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDialogElement>(null);
+  // Read before the dialog moves focus, so closing returns to the control that opened it.
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); previous?.focus?.(); };
-  }, [onClose]);
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const first = dialog.querySelector<HTMLInputElement>("[data-autofocus]");
+    if (first) {
+      first.focus();
+      first.setSelectionRange?.(first.value.length, first.value.length);
+    }
+    return () => {
+      if (dialog.open) dialog.close();
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [opener]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-start lg:pt-24" role="presentation">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id}
-        className="relative flex max-h-[85dvh] w-full flex-col rounded-t-[18px] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:max-w-lg lg:rounded-[18px]"
-        style={{ background: T.surface, border: `1px solid ${T.border}` }}>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id={id} className="text-[15px] font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className={`flex h-11 w-11 items-center justify-center rounded-[10px] cursor-pointer ${focus}`} style={{ border: `1px solid ${T.border}`, color: T.muted }}>
-            <Icon name="close" size={18} />
-          </button>
+    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-inherit backdrop:bg-black/60"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="flex h-full items-end justify-center lg:items-start lg:pt-24" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+        <div className="flex max-h-[85dvh] w-full flex-col rounded-t-[18px] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:max-w-lg lg:rounded-[18px]"
+          style={{ background: T.surface, border: `1px solid ${T.border}`, color: T.text }}>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id={id} className="text-[15px] font-bold">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Close" className={`flex h-11 w-11 items-center justify-center rounded-[10px] cursor-pointer ${focus}`} style={{ border: `1px solid ${T.border}`, color: T.muted }}>
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -212,7 +240,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="Find a PAX or AO" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (results[0]) go(results[0]); }}>
         <label className="sr-only" htmlFor="app-search">F3 name or AO</label>
-        <input id="app-search" type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="F3 name or AO…" autoComplete="off"
+        <input id="app-search" type="search" data-autofocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="F3 name or AO…" autoComplete="off"
           className={`h-12 w-full rounded-[10px] px-3.5 text-base outline-none ${focus}`} style={{ background: T.bg, border: `1px solid ${T.border}`, color: T.text }} />
       </form>
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto" aria-live="polite">
@@ -241,12 +269,11 @@ function AskSheet({ onClose }: { onClose: () => void }) {
   const path = usePathname() ?? "/";
   const [context] = useState(() => askContext(path, new URLSearchParams(window.location.search)));
   const [question, setQuestion] = useState(context.prefix);
-  const ask = useAskQuestion();
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const el = inputRef.current;
-    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-  }, []);
+  const [sent, setSent] = useState(false);
+  const { ask, error } = useAskQuestion();
+  const submit = (q: string) => {
+    if (ask(q)) setSent(true);
+  };
   return (
     <Sheet title="Ask about this page" onClose={onClose}>
       <p className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs" style={{ border: `1px solid ${T.link}`, color: T.text }}>
@@ -255,23 +282,24 @@ function AskSheet({ onClose }: { onClose: () => void }) {
       <ul className="flex flex-col gap-2">
         {context.suggestions.map((s) => (
           <li key={s}>
-            <button type="button" onClick={() => ask(s)} className={`min-h-11 w-full rounded-[10px] px-3.5 py-2 text-left text-sm cursor-pointer hover:bg-white/5 ${focus}`} style={{ background: T.bg, border: `1px solid ${T.border}` }}>
+            <button type="button" disabled={sent} onClick={() => submit(s)} className={`min-h-11 w-full rounded-[10px] px-3.5 py-2 text-left text-sm cursor-pointer hover:bg-white/5 disabled:opacity-50 ${focus}`} style={{ background: T.bg, border: `1px solid ${T.border}` }}>
               {s}
             </button>
           </li>
         ))}
       </ul>
-      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); submit(question); }}>
         <label className="sr-only" htmlFor="ask-view">Your question</label>
-        <input id="ask-view" ref={inputRef} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about attendance…"
+        <input id="ask-view" data-autofocus value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about attendance…" maxLength={MAX_QUESTION}
           className={`h-12 min-w-0 flex-1 rounded-[10px] px-3.5 text-base outline-none ${focus}`} style={{ background: T.bg, border: `1px solid ${T.border}`, color: T.text }} />
-        <button type="submit" aria-label="Ask" disabled={!question.trim()} className={`flex h-12 w-12 items-center justify-center rounded-[10px] text-white cursor-pointer disabled:opacity-40 ${focus}`} style={{ background: T.gradient }}>
+        <button type="submit" aria-label="Ask" disabled={sent || !question.trim()} className={`flex h-12 w-12 items-center justify-center rounded-[10px] text-white cursor-pointer disabled:opacity-40 ${focus}`} style={{ background: T.gradient }}>
           <Icon name="send" size={18} />
         </button>
       </form>
+      {error && <p role="alert" className="mt-2 text-xs" style={{ color: T.down }}>{error}</p>}
       <p className="mt-2 text-xs" style={{ color: T.muted }}>
-        Answers come from lookups and SQL queries on the attendance sheet. They can be wrong. Check the linked page.{" "}
-        <Link href="/ask" onClick={onClose} className={`rounded underline underline-offset-2 ${focus}`} style={{ color: T.link }}>Saved chats</Link>
+        {sent ? "Opening Ask…" : <>Answers come from lookups and SQL queries on the attendance sheet. They can be wrong. Check the linked page.{" "}
+        <Link href="/ask" onClick={onClose} className={`rounded underline underline-offset-2 ${focus}`} style={{ color: T.link }}>Saved chats</Link></>}
       </p>
     </Sheet>
   );

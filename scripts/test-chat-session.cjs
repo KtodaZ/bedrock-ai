@@ -343,3 +343,39 @@ test('page buttons are saved with the answer, survive recovery, and only allow i
   await second;
   assert.deepEqual(saved(disk)[0].messages.at(-1).pages, [{ href: '/data/trends', label: 'Attendance trends' }]);
 });
+
+test('asking from Home or a page sheet opens a new chat without erasing Ask drafts', async () => {
+  const { session, disk, calls } = setup();
+  const earlier = session.sendMessage('Earlier question');
+  const earlierId = session.getSnapshot().activeId;
+  session.setInput('Follow-up draft');
+  session.startNewChat();
+  session.setInput('Unsent new chat draft');
+  const before = calls.length;
+  assert.equal(session.askInNewChat('At The Quarry, who Qs most?'), true);
+  const snap = session.getSnapshot();
+  assert.notEqual(snap.activeId, earlierId);
+  assert.equal(snap.conversations[0].messages[0].content, 'At The Quarry, who Qs most?');
+  assert.equal(snap.drafts.new, 'Unsent new chat draft');
+  assert.equal(snap.drafts[earlierId], 'Follow-up draft');
+  assert.equal(calls.length, before + 1);
+  calls.forEach((c) => c.send({ type: 'done', answer: 'ok' }));
+  await earlier;
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  // Reload only after both answers finish, so nothing is left to recover.
+  const reload = new ChatSession(() => disk);
+  reload.hydrate();
+  assert.equal(reload.getSnapshot().drafts.new, 'Unsent new chat draft');
+  assert.equal(reload.getSnapshot().drafts[earlierId], 'Follow-up draft');
+});
+
+test('askInNewChat rejects empty, oversized, and not-ready questions without changing state', () => {
+  const { session, calls } = setup();
+  session.setInput('Keep me');
+  assert.equal(session.askInNewChat('   '), false);
+  assert.equal(session.askInNewChat('x'.repeat(2001)), false);
+  const cold = new ChatSession(() => storage());
+  assert.equal(cold.askInNewChat('Who posted?'), false);
+  assert.equal(calls.length, 0);
+  assert.equal(session.getSnapshot().drafts.new, 'Keep me');
+});

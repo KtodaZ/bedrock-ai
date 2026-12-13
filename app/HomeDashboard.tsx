@@ -14,7 +14,8 @@ import { addDataDays, buildMilestones } from "../lib/milestones";
 import { insightDate } from "./DataInsightsFrame";
 import LineChart from "./LineChart";
 import Sparkline from "./Sparkline";
-import { Icon, T, useAskQuestion } from "./AppShell";
+import { legacyTabTarget } from "../lib/askContext";
+import { Icon, MAX_QUESTION, T, useAskQuestion } from "./AppShell";
 
 const card = "rounded-xl p-3.5";
 const cardStyle = { background: T.surface, border: `1px solid ${T.border}` };
@@ -115,19 +116,21 @@ function Tile({ href, icon, title, detail }: { href: string; icon: string; title
 }
 
 function AskBox() {
-  const ask = useAskQuestion();
+  const { ask, error } = useAskQuestion();
   const [question, setQuestion] = useState("");
+  const [sent, setSent] = useState(false);
   return (
     <section className={card} style={cardStyle}>
-      <form onSubmit={(e) => { e.preventDefault(); ask(question); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (ask(question)) setSent(true); }}>
         <label htmlFor="home-ask" className="text-sm font-bold">Ask a question</label>
         <div className="mt-2 flex gap-2">
-          <input id="home-ask" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Who missed the last 30 days?" maxLength={2000}
+          <input id="home-ask" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Who missed the last 30 days?" maxLength={MAX_QUESTION}
             className={`min-h-11 min-w-0 flex-1 rounded-[10px] px-3 text-base sm:text-sm outline-none ${focus}`} style={{ background: T.bg, border: `1px solid ${T.border}`, color: T.text }} />
-          <button type="submit" aria-label="Ask" disabled={!question.trim()} className={`flex h-11 w-11 items-center justify-center rounded-[10px] text-white cursor-pointer disabled:opacity-40 ${focus}`} style={{ background: T.gradient }}>
+          <button type="submit" aria-label="Ask" disabled={sent || !question.trim()} className={`flex h-11 w-11 items-center justify-center rounded-[10px] text-white cursor-pointer disabled:opacity-40 ${focus}`} style={{ background: T.gradient }}>
             <Icon name="send" size={18} />
           </button>
         </div>
+        {error && <p role="alert" className="mt-2 text-xs" style={{ color: T.down }}>{error}</p>}
         <p className="mt-2 text-xs" style={{ color: T.muted }}>Answers can be wrong; each one links to the page it used.</p>
       </form>
     </section>
@@ -168,9 +171,9 @@ export default function HomeDashboard() {
   const router = useRouter();
   // Old links to the chat-first home opened tabs with ?tab=.
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab === "eh") router.replace("/eh-challenge");
-    else if (tab === "data") router.replace("/data");
+    const params = new URLSearchParams(window.location.search);
+    const target = legacyTabTarget(params, window.location.hash);
+    if (target) router.replace(target);
   }, [router]);
   const query = useExplorerData();
   const stats = useHomeStats(query.data);

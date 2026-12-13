@@ -252,10 +252,23 @@ export class ChatSession {
       activeId: this.state.activeId === id ? null : this.state.activeId });
   };
 
+  /** Whether sendMessage would accept this question now. */
+  canSend = (question: string) => this.state.ready && Boolean(question.trim()) && question.length <= 2000;
+
+  /**
+   * Asks from outside the Ask page (Home or "Ask about this view") in a new conversation,
+   * leaving the Ask composer's drafts untouched. Returns false when the question can't be sent.
+   */
+  askInNewChat = (question: string): boolean => {
+    if (!this.canSend(question)) return false;
+    void this.sendMessage(question, { fresh: true });
+    return true;
+  };
+
   /** Sends a question. With retry, a failed copy of the same question at the end is replaced, not repeated. */
-  async sendMessage(question: string, { retry = false }: { retry?: boolean } = {}) {
-    if (!this.state.ready || !question.trim() || question.length > 2000) return;
-    const id = this.state.activeId ?? crypto.randomUUID();
+  async sendMessage(question: string, { retry = false, fresh = false }: { retry?: boolean; fresh?: boolean } = {}) {
+    if (!this.canSend(question)) return;
+    const id = fresh ? crypto.randomUUID() : this.state.activeId ?? crypto.randomUUID();
     if (this.requests.has(id)) return;
     const controller = new AbortController();
     this.requests.set(id, controller);
@@ -276,7 +289,7 @@ export class ChatSession {
     const conversation: Conversation = { id, title: previous?.title ?? question.slice(0, 60),
       createdAt: previous?.createdAt ?? now, updatedAt: now, messages, pending: true, requestId, pendingSince: now };
     this.commit({ activeId: id, conversations: [conversation, ...this.state.conversations.filter(c => c.id !== id)],
-      drafts: { ...this.state.drafts, [this.state.activeId ?? NEW_DRAFT]: "", [id]: "" },
+      drafts: fresh ? { ...this.state.drafts, [id]: "" } : { ...this.state.drafts, [this.state.activeId ?? NEW_DRAFT]: "", [id]: "" },
       phases: { ...this.state.phases, [id]: "Starting..." } });
     const queryLog: QueryLogEntry[] = [];
     const isCurrent = () => this.requests.get(id) === controller;
