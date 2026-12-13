@@ -107,7 +107,7 @@ npm run build
 
 | Test script | Coverage |
 | --- | --- |
-| `scripts/test-ai-rate-limit.cjs` | Per-IP/daily limits, concurrent reservations, storage failure, rejecting before OpenAI, bounded mock chat calls, free homepage suggestions |
+| `scripts/test-ai-rate-limit.cjs` | Per-IP/daily limits, concurrent reservations, storage failure, rejecting before OpenAI, bounded mock chat calls, free Ask page suggestions |
 | `scripts/test-chat-pages.cjs` | Links-only last line becomes page buttons; links checked against `LINK_ROUTES` (params, values, sections, real PAX/AO names); lookup-link fallback and labels; every listed parameter and section exists in its page; tool links are valid |
 | `scripts/test-chat-session.cjs` | Immediate saves, active-chat/draft restoration, background and parallel completion, deletion races, answer recovery after dropped, silent, or reloaded streams, Try again replacement, storage failures, legacy history, streamed text, late suggestions |
 | `scripts/test-chat-tools.cjs` | Strict tool schemas, PAX/AO name resolution, lookup results matching the Data/AO/Community/Milestones/EH code, page links, error handling |

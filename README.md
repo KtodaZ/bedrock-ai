@@ -41,7 +41,9 @@ EH corrections are saved for review and posted to Discord. Names and notes appea
 
 ### Data explorer
 
-The **Data** tab and [/data](https://data.f3bedrock.com/data) provide read-only PAX summaries, Qsource, Kotter and Q Kotter lists, monthly AO coverage, and raw attendance. Combine name, date, AO, Roster region, and attendance-flag filters; sort columns, share a filtered link, or export every matching row to CSV. Select a name for all-time attendance, a swipeable month/year/over-time attendance card, AO counts, 100-post milestones, and shared workouts.
+The home page opens on the data: the last 7 days, EH Challenge progress, and links into each section, with search for any PAX or AO. Chat lives on the **Ask** tab, and each data page has an **Ask about this view** button that starts a question with that page's AO, PAX, or filters filled in.
+
+[Attendance](https://data.f3bedrock.com/data) provides read-only PAX summaries, Qsource, Kotter and Q Kotter lists, monthly AO coverage, and raw attendance. Combine name, date, AO, Roster region, and attendance-flag filters; sort columns, share a filtered link, or export every matching row to CSV. Select a name for all-time attendance, a swipeable month/year/over-time attendance card, AO counts, 100-post milestones, and shared workouts.
 
 The explorer reads the same attendance and Roster tabs plus the existing Sites tab for active AOs. It makes no AI calls. Archived names and entries marked `(<18)` are excluded; contact and intake fields are never served. Dates and inactivity thresholds follow the latest attendance date. Open “How these numbers work” for calculation details.
 

@@ -29,12 +29,13 @@ Chat uses AI to query attendance. The leaderboard computes scores directly in Ty
 
 ## Routes and UI ownership
 
-`app/page.tsx` owns the desktop/mobile sidebar and the home page's Chat/EH/Data tab switch. The root `app/ChatSessionProvider.tsx` owns a `lib/chatSession.ts` session across client navigation, including requests, saved conversations, active chat, per-chat drafts, and reasoning preference. `/eh-challenge` renders the same leaderboard component on a shareable route. `app/providers.tsx` creates the browser QueryClient. Styling uses `app/globals.css` and Tailwind classes: dark background `#07070f`, purple/blue accents, and the existing mobile sidebar overlay.
+Every public page renders inside `app/AppShell.tsx`: a header with search (PAX and AO names from `/api/data`) and Ask, a desktop top bar listing every section, and phone bottom tabs (Home, Stats, EH, Community, Ask). Data and EH pages add an "Ask about this view" sheet; `lib/askContext.ts` turns the route and query string into a context chip, a pre-filled question, and suggested questions, and asking starts a new chat on `/ask`. Nothing in the sheet calls OpenAI until the reader sends a question. `/` is the data dashboard (`app/HomeDashboard.tsx`): last 7 days, EH Challenge progress and top 3, section tiles, an ask box, and on desktop a 13-week turnout chart, the year's most posts, and milestones. Old `/?tab=eh` and `/?tab=data` links redirect to `/eh-challenge` and `/data`. `app/ask/AskChat.tsx` owns the chat and its saved-chats panel. The root `app/ChatSessionProvider.tsx` owns a `lib/chatSession.ts` session across client navigation, including requests, saved conversations, active chat, per-chat drafts, and reasoning preference. `/eh-challenge` renders the same leaderboard component on a shareable route. `app/providers.tsx` creates the browser QueryClient. Styling uses `app/globals.css` and Tailwind classes: dark background `#07070f`, purple/blue accents, and the existing mobile sidebar overlay.
 
 | Route | Handler/component | Contract |
 | --- | --- | --- |
-| `/` | `app/page.tsx` | Public Chat, EH Challenge, and Data tabs |
-| `/data` | `app/DataExplorer.tsx` | Public attendance explorer; also available in the home Data tab |
+| `/` | `app/HomeDashboard.tsx` | Public data dashboard |
+| `/ask` | `app/ask/AskChat.tsx` | Public attendance chat and saved chats |
+| `/data` | `app/DataExplorer.tsx` | Public attendance explorer |
 | `/data/trends` | `app/AttendanceTrends.tsx`, `lib/attendanceTrends.ts` | Attendance-only graphs, up to four AO comparisons, AO growth ranking, turnout by weekday, weekly turnout heatmap |
 | `/data/aos?ao=NAME` | `app/AoPages.tsx`, `lib/aoProfile.ts` | AO list (no `ao`) and one AO's turnout over time, growth, top PAX, top Qs, Q draw, biggest workouts, weekdays, FNGs, and a second-AO comparison |
 | `/data/milestones` | `app/Milestones.tsx`, `lib/milestones.ts` | Pace-based forecasts for 100, 500, then every 500 (filterable to every 100, 500s, or 1,000s), actual reached milestones |
@@ -48,7 +49,7 @@ Chat uses AI to query attendance. The leaderboard computes scores directly in Ty
 | `/eh-challenge/corrections` | `app/EhCorrectionHistory.tsx` | Public submission history |
 | `POST /api/chat` | `app/api/chat/route.ts` | JSON input, SSE success, JSON validation/quota errors |
 | `GET /api/chat/result?id=` | `app/api/chat/result/route.ts` | Saved answer for one recent request ID; no AI call or quota |
-| `GET /api/suggestions` | `app/api/suggestions/route.ts` | Static homepage questions |
+| `GET /api/suggestions` | `app/api/suggestions/route.ts` | Static suggested questions on Ask |
 | `GET /api/eh-challenge?period=challenge\|year` | `app/api/eh-challenge/route.ts` | Computed `ChallengeResult`; invalid/missing period defaults to challenge |
 | `GET, POST /api/eh-corrections` | `app/api/eh-corrections/route.ts` | Roster names / save-and-notify submission |
 | `GET /api/eh-corrections/history` | `app/api/eh-corrections/history/route.ts` | Public review history with current-Roster comparison |
@@ -107,7 +108,7 @@ AO coverage uses current active Sites (`Active` status text or Y), not all histo
 
 ### Trends and milestone forecasts
 
-Data pages share `app/DataPageShell.tsx`, `app/DataSectionNav.tsx`, and the `lib/useExplorerData.ts` browser query/cache. Trends and milestones reuse `/api/data`; they add no external calls, AI, persistent storage, or sheet writes. The attendance explorer’s PAX profiles link to the matching milestone forecast.
+Data pages share `app/DataPageShell.tsx` (AppShell with Ask about this view), `app/DataSectionNav.tsx` (Stats sub-tabs on phones and tablets; hidden on desktop, where the top bar lists every section), and the `lib/useExplorerData.ts` browser query/cache. Trends and milestones reuse `/api/data`; they add no external calls, AI, persistent storage, or sheet writes. The attendance explorer’s PAX profiles link to the matching milestone forecast.
 
 Trends group public `Post = 1` rows into workouts by date + AO. Turnout counts distinct normalized PAX per workout; post totals retain source rows. Region average turnout is weighted by workouts. Unique PAX deduplicates names across the selected weeks/AOs. Compare up to four AOs over the same 13/26/52 Monday–Sunday weeks. The final week ends at `asOf`; weeks without records remain gaps, not claimed zero turnout. The heatmap always shows average turnout; tapping a cell opens a small tip with the AO, week, average, and workout count, linking to raw attendance for that AO/week; an empty week's tip says no workouts were recorded and links to the AO page. The tip closes on a tap outside, Escape, or a horizontal scroll. Tapping a line graph (Trends, the AO weekly and year-over-year graphs, a PAX’s Over time) picks the nearest week or month and shows each line’s value; each value links to that line’s raw post rows, and a PAX’s graph opens that month’s calendar instead. Raw attendance links carry `jump=results`, which opens `/data` scrolled to the rows. On `/data`, the Last 7 days Posts, Unique PAX, and Bedrock FNGs numbers link to the matching raw rows, PAX table, and FNG-flagged Bedrock rows. Values in the weekly numbers table link to the same raw rows as the graph points. AO names in the growth list and heatmap open the AO page; a growth sparkline opens it at Over time. “Clear AOs and show whole region” removes the comparison, closes the panel, and scrolls to the graph; it is disabled when no AO is selected.
 
@@ -237,7 +238,7 @@ Chat Discord notifications use a different, process-local, best-effort queue. Th
 | MCP POST | Private shared token | No | Uses attendance memory cache |
 | Saved chats | This browser | Follow-ups send recent context | Browser localStorage |
 
-`bedrock-conversations` stores chats and pending state; `bedrock-chat-session` stores the active chat, drafts, and reasoning preference; `bedrock-suggestions` caches homepage questions; `bedrock-eh-period-v3` stores the period; its new key resets the old annual preference once so existing visitors receive the challenge default. Explicit `?period=year` links and subsequent choices are still honored; `bedrock-agent-banner-dismissed` remembers banner dismissal. The menu retains connector and GitHub links. Clearing browser storage clears these preferences and saved chats.
+`bedrock-conversations` stores chats and pending state; `bedrock-chat-session` stores the active chat, drafts, and reasoning preference; `bedrock-suggestions` caches the Ask page's suggested questions; `bedrock-eh-period-v3` stores the period; its new key resets the old annual preference once so existing visitors receive the challenge default. Explicit `?period=year` links and subsequent choices are still honored; `bedrock-agent-banner-dismissed` remembers banner dismissal. The menu retains connector and GitHub links. Clearing browser storage clears these preferences and saved chats.
 
 MCP supports JSON-RPC initialization, ping, tool listing/calls, and batches over HTTP POST. Tools are `get_schema`, `run_sql`, and `search_pax`. Auth accepts an exact shared `MCP_TOKEN` in a Bearer header or `?key=`. Missing configuration keeps POST closed with 401. GET returns 405; OPTIONS returns 204. This is a small custom implementation, without user accounts, OAuth, or server-pushed SSE sessions. The public `/connect` page contains placeholders only.
 

@@ -437,7 +437,7 @@ function Explorer({
       <div className={styles.heading}>
         <div>
           <DataSectionNav active="attendance" />
-          <h1>Bedrock data</h1>
+          <h1>Attendance</h1>
         </div>
         <div className={styles.actions}>
           <button onClick={share}>

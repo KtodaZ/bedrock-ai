@@ -20,4 +20,4 @@ The existing Google Sheet remains authoritative. Data exploration and challenge 
 
 ## Brand Commitments
 
-Use concrete F3 terms, short explanations, and the established app identity. Preserve the chat and EH Challenge alongside the Data tab.
+Use concrete F3 terms, short explanations, and the established app identity. Data comes first: Home is a data dashboard and chat lives on the Ask tab. Preserve the chat and EH Challenge alongside the Stats pages.

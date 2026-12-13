@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AppShell from "../AppShell";
 
 export const metadata = {
   title: "How It Works — Bedrock Data",
@@ -7,7 +8,8 @@ export const metadata = {
 
 export default function HowItWorksPage() {
   return (
-    <div className="min-h-screen" style={{ background: "#07070f", color: "rgba(255,255,255,0.85)" }}>
+    <AppShell>
+    <div className="min-h-full" style={{ background: "#07070f", color: "rgba(255,255,255,0.85)" }}>
       {/* Ambient glows */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div
@@ -30,7 +32,7 @@ export default function HowItWorksPage() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
           </svg>
-          Back to Bedrock AI
+          Back to Bedrock Data
         </Link>
 
         {/* Header */}
@@ -170,11 +172,12 @@ export default function HowItWorksPage() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
             </svg>
-            Back to Bedrock AI
+            Back to Bedrock Data
           </Link>
         </div>
       </div>
     </div>
+    </AppShell>
   );
 }
 

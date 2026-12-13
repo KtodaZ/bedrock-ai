@@ -10,8 +10,10 @@ Read [README.md](README.md) for the product and local setup, [docs/architecture.
 
 | Question or change | Start here |
 | --- | --- |
-| Chat UI, saved chats, menu, banner | `app/page.tsx` |
-| Data tab, filters, attendance profiles | `app/DataExplorer.tsx`, `lib/dataExplorer.ts` |
+| App shell: header, desktop nav, phone tabs, search, Ask about this view | `app/AppShell.tsx`, `lib/askContext.ts` |
+| Home dashboard | `app/page.tsx`, `app/HomeDashboard.tsx` |
+| Ask (chat) UI, saved chats, banner | `app/ask/AskChat.tsx` |
+| Attendance page, filters, attendance profiles | `app/DataExplorer.tsx`, `lib/dataExplorer.ts` |
 | Attendance graphs, AO comparisons and growth, weekday turnout, heatmap, last-7-days strip | `app/AttendanceTrends.tsx`, `app/RegionPulse.tsx`, `lib/attendanceTrends.ts` |
 | Milestone forecasts and reached milestones | `app/Milestones.tsx`, `lib/milestones.ts` |
 | FNG follow-through, EH family tree, Q leaders, run/beatdown AO types | `app/Community.tsx`, `lib/community.ts` |
@@ -58,7 +60,7 @@ Never edit a spreadsheet without the user's explicit permission for the specific
 - Under-18 and archived names never appear in public EH results or the correction form's names. They show as `Hidden PAX`; their points and FNG counts still stand.
 - Badges and suggested next steps do not award points.
 - Keep chat on `gpt-6.1-sol` unless the user requests a change. The user explicitly chose Sol over Astra.
-- Keep paid calls behind the durable AI quota. Page loads, homepage suggestions, leaderboard views, and correction submissions must not trigger OpenAI calls. Do not replace Blob counters with process-local counters or bypass failures.
+- Keep paid calls behind the durable AI quota. Page loads, Ask page suggestions, Ask about this view, leaderboard views, and correction submissions must not trigger OpenAI calls. Do not replace Blob counters with process-local counters or bypass failures.
 - The app is public without a password. MCP still requires its own private token. Never render real tokens on `/connect`, commit credentials, or put server secrets in client code.
 - SQL-backed answers can still be wrong. Do not describe the AI as unable to hallucinate, and do not claim chat content never leaves the device.
 - Keep F3 terms and concrete copy. Avoid promotional filler and unsupported accuracy claims. Preserve scoring quantities and privacy disclosures when editing wording.
@@ -90,3 +92,21 @@ Inspect the working tree before editing and preserve unrelated changes. Keep sou
 `main` is connected to Vercel production: pushing commits there starts a production deployment. Keep deployment claims separate from local checks and verify the published change when shipping. Credentials and a logged-in CLI do not authorize unrelated infrastructure or data changes.
 
 Keep this file as the agent entry point. Update the linked guides alongside changes to scoring, data columns, endpoints, limits, storage, or deployment. Do not recreate a competing CLAUDE.md.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

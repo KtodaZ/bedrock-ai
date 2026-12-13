@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AppShell from "../AppShell";
 import { headers } from "next/headers";
 import CopyButton from "./CopyButton";
 
@@ -30,7 +31,8 @@ export default async function ConnectPage() {
 }`;
 
   return (
-    <div className="min-h-screen" style={{ background: "#07070f", color: "rgba(255,255,255,0.85)" }}>
+    <AppShell>
+    <div className="min-h-full" style={{ background: "#07070f", color: "rgba(255,255,255,0.85)" }}>
       {/* Ambient glows */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div
@@ -53,7 +55,7 @@ export default async function ConnectPage() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
           </svg>
-          Back to Bedrock AI
+          Back to Bedrock Data
         </Link>
 
         {/* Header */}
@@ -162,11 +164,12 @@ export default async function ConnectPage() {
         <p className="text-center text-xs mt-4" style={{ color: "rgba(255,255,255,0.2)" }}>
           Prefer the built-in assistant?{" "}
           <Link href="/" className="underline underline-offset-2 hover:text-white/40">
-            Back to Bedrock AI
+            Back to Bedrock Data
           </Link>
         </p>
       </div>
     </div>
+    </AppShell>
   );
 }
 

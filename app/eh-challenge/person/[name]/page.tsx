@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PersonDetail from "../../../PersonDetail";
+import AppShell from "../../../AppShell";
 import { parsePeriod } from "@/lib/ehChallenge";
 
 type Props = { params: Promise<{ name: string }>; searchParams: Promise<{ period?: string }> };
@@ -17,5 +18,5 @@ export default async function PersonPage({ params, searchParams }: Props) {
   const { name } = await params;
   const { period: selected } = await searchParams;
   const period = parsePeriod(selected);
-  return <PersonDetail name={personName(name)} period={period} />;
+  return <AppShell askAboutView><PersonDetail name={personName(name)} period={period} /></AppShell>;
 }
