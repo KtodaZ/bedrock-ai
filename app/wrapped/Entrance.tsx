@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { findWrappedName, wrappedURL, type WrappedName } from "../../lib/wrapped";
 import { artURL } from "./parts";
+import { wake } from "./sound";
 import styles from "./wrapped.module.css";
 
 const KEY = "wrapped-name";
@@ -31,6 +32,7 @@ export default function Entrance({ names, missing, other }: { names: WrappedName
   const remember = (name: string) => { if (!other) try { localStorage.setItem(KEY, name); } catch {} };
   const enter = (name?: string | null) => {
     if (!name) return;
+    wake();
     remember(name);
     router.push(wrappedURL(name));
   };
@@ -48,14 +50,14 @@ export default function Entrance({ names, missing, other }: { names: WrappedName
           {q && !exact && (
             <ul className={styles.matches}>
               {found.map((n) => (
-                <li key={n.name}><Link href={wrappedURL(n.name)} prefetch={false} onClick={() => remember(n.name)}>{n.name}</Link></li>
+                <li key={n.name}><Link href={wrappedURL(n.name)} prefetch={false} onClick={() => { wake(); remember(n.name); }}>{n.name}</Link></li>
               ))}
               {!found.length && <li>No PAX by that name</li>}
             </ul>
           )}
         </form>
       </div>
-      <Link className={styles.another} href="/wrapped/bedrock">Just Bedrock’s year</Link>
+      <Link className={styles.another} href="/wrapped/bedrock" onClick={wake}>Just Bedrock’s year</Link>
     </main>
   );
 }

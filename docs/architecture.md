@@ -147,6 +147,8 @@ The AO chapter (`lib/wrappedAo.ts`) appears only for the man named in the Sites 
 
 Region stats in `lib/wrappedRegion.ts` are computed from the same rows and carry no names or rankings of men. The kind of fact shown for each AO is chosen in `FACTS`; its number is computed. Leader, first-Q, and per-AO Q counts skip the same FNG-row Qs as the personal stories (`dayOneQuirk`). In a man's story the same cards also say which part was his.
 
+Sound lives in `app/wrapped/sound.ts`, one player that outlives page changes. It starts on the "Dig in" tap, or on the first tap in a story opened from a link; the speaker button's choice is kept in this browser. The beat (`public/wrapped/audio/beat.mp3`) opens up by chapter through each card's `depth`. The pick strike and the cart are computed in `lib/wrappedSound.ts`; the strike's delay must match the `swing` animation. With reduced motion only the beat plays.
+
 ## Chat request lifecycle
 
 `lib/chatSession.ts`, through the root chat provider, posts `{ question, conversationId, requestId, history, reasoningLevel }` to `/api/chat`. `requestId` is a random UUID generated per question and saved with the pending chat. It saves the question and pending state before fetching. Client navigation keeps the session and SSE reader alive; switching chats cannot redirect an answer into another conversation. Deleting a chat aborts its local request and ignores late events, but does not delete server logs or refund quota. Reloading restores the active chat and drafts and never automatically resends a question.

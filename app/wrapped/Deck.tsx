@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { edge, path, seeded } from "./art";
 import { on, type Ground } from "./parts";
+import { useAudible, useBeat, type Depth } from "./sound";
 import styles from "./wrapped.module.css";
 
 const HOLD_MS = 240;
@@ -34,6 +35,8 @@ export interface DeckCard {
   label: string;
   /** Cards of one chapter share a stretch of the progress bar. */
   chapter: string;
+  /** How far the beat has opened up here. */
+  depth: Depth;
   ground: Ground;
   /** A question is open: the first step forward answers it instead of moving on. */
   ask?: { label: string; skip: () => void };
@@ -54,6 +57,8 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
 
   const card = cards[at.index];
   const skip = card.ask?.skip;
+  const [audible, toggleSound] = useAudible();
+  useBeat(card.depth);
   const go = useCallback((by: 1 | -1) => {
     if (by > 0 && skip) return skip();
     setAt((now) => {
@@ -155,6 +160,9 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
         </div>
         <div className={styles.bar}>
           <span>{card.chapter}</span>
+          <button type="button" data-sound onClick={toggleSound} aria-label={audible ? "Mute" : "Turn sound on"}>
+            <Icon d={`M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z ${audible ? "M15.5 9a4.5 4.5 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12" : "M16 9.5l5 5M21 9.5l-5 5"}`} />
+          </button>
           {running && (
             <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "Play" : "Pause"}>
               <Icon d={paused ? "M8 5v14l10-7z" : "M8 6v12M16 6v12"} />

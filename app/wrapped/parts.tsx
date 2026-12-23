@@ -1,6 +1,7 @@
 /** Drawing parts shared by every chapter of the story. */
 import type { CSSProperties, ReactNode } from "react";
 import { INK, PATTERNS, PATTERN_ALPHA, TILE, bandPaths, cracks, edge, nugget, path, press, pressLines, rockOf, seeded, TRACKING, type Fit, type Rock } from "./art";
+import { useSound } from "./sound";
 import styles from "./wrapped.module.css";
 
 /** Cards are drawn on a 390-unit-wide stage; `--u` is one unit. */
@@ -27,6 +28,7 @@ export type ArtName = (typeof ART)[number];
 export const artURL = (name: string) => `/wrapped/art/${name}.webp`;
 /** Fills what is left of the card, standing on its bottom edge. */
 export function Scene({ art, wide = false, whole = false }: { art: ArtName; wide?: boolean; whole?: boolean }) {
+  useSound(art === "cart" && "cart");
   // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed
   return <div className={`${styles.scene} ${wide ? styles.wide : ""} ${whole ? styles.whole : ""}`}><img src={artURL(art)} alt="" draggable={false} /></div>;
 }
@@ -38,6 +40,7 @@ const type = ({ size, wdth }: Fit): CSSProperties => ({ fontSize: u(size), fontS
  * the cracks run out from the blow.
  */
 export function Press({ children, max = 200, height = 400, struck = false, as: Tag = "p", color, box = BOX }: { children: string; max?: number; height?: number; struck?: boolean; as?: "p" | "h1" | "h2"; color?: string; box?: number }) {
+  useSound(struck && "strike", 0.42); // When the swing lands in wrapped.module.css.
   const { lines, fits } = pressLines(children.toUpperCase(), box, max, height);
   const w = Math.max(...fits.map((f) => f.width));
   const h = fits.reduce((sum, f) => sum + f.size * 0.81, 0);

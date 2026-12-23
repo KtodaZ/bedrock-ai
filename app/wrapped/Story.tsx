@@ -29,6 +29,7 @@ export default function Story({ stats, aos = [], region, start }: { stats?: Wrap
     ? wrappedCards(stats).map((key): DeckCard => ({
         key,
         chapter: key === "summary" ? "Your card" : stats.name,
+        depth: key === "summary" ? 2 : 0,
         label: key === "crew" && stats.buddies ? `${CARD_LABEL.crew}: ${stats.buddies.names.join(", ")}` : CARD_LABEL[key],
         ground: GROUNDS[key],
         ask: key === "crew" && stats.lineup && twin === undefined ? { label: "Who’s your twin?", skip: () => setTwin(null) } : undefined,
@@ -39,6 +40,7 @@ export default function Story({ stats, aos = [], region, start }: { stats?: Wrap
     aoCards(ao).map((key): DeckCard => ({
       key: `${key}-${ao.site}`,
       chapter: ao.site,
+      depth: 1,
       label: aoLabel(key, ao),
       ground: AO_GROUNDS[key],
       render: () => <AoCard card={key} s={ao} />,
@@ -47,6 +49,7 @@ export default function Story({ stats, aos = [], region, start }: { stats?: Wrap
   const bedrock = regionCards(region, !!stats).map((key): DeckCard => ({
     key: `bedrock-${key}`,
     chapter: "Bedrock",
+    depth: 2,
     label: REGION_LABEL[key],
     ground: REGION_GROUNDS[key],
     ask: key === "total" && total === undefined ? { label: `How many times did we post? ${guesses(region.posts).options.join(", ")}`, skip: () => setTotal(null) } : undefined,
