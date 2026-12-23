@@ -1,7 +1,8 @@
 /** The trading card: shown as the last card and saved or shared as the image. */
 import { DAY_NAMES, plural, shortDay, type WrappedStats } from "../../lib/wrapped";
-import { CAP, INK, PATTERNS, PATTERN_ALPHA, TILE, coreLayers, mineralOf, path, press, pressLines, seeded, type Fit, type Mineral } from "./art";
+import { CAP, INK, PATTERNS, PATTERN_ALPHA, TILE, TRACKING, coreLayers, cracks, path, press, pressLines, rockOf, seeded, type Fit, type Rock } from "./art";
 
+const artURL = (name: string) => `/wrapped/art/${name}.webp`;
 export const POSTER = { width: 1080, height: 1600 };
 
 let fonts: Promise<unknown> | null = null;
@@ -13,7 +14,7 @@ export function loadPosterFonts() {
     return f.load();
   };
   return (fonts ??= Promise.all([
-    ...[50, 75, 100, 125, 150].map((w) => face(`WrappedDisplay${w}`, `anybody-${w}`)),
+    ...[50, 75, 100].map((w) => face(`WrappedDisplay${w}`, `anybody-${w}`)),
     face("WrappedText", "instrument-600"),
   ]).catch((error) => {
     fonts = null;
@@ -21,7 +22,14 @@ export function loadPosterFonts() {
   }));
 }
 
-function rockPattern(ctx: CanvasRenderingContext2D, m: Mineral, scale: number) {
+/** The emblem for his PAX type. The card still draws without it. */
+export async function posterArt(s: WrappedStats): Promise<HTMLImageElement | null> {
+  const img = new Image();
+  img.src = artURL(`type-${s.type.key}`);
+  return img.decode().then(() => img, () => null);
+}
+
+function rockPattern(ctx: CanvasRenderingContext2D, m: Rock, scale: number) {
   const tile = document.createElement("canvas");
   tile.width = tile.height = Math.round(TILE * scale);
   const t = tile.getContext("2d")!;
@@ -35,30 +43,23 @@ function rockPattern(ctx: CanvasRenderingContext2D, m: Mineral, scale: number) {
   return ctx.createPattern(tile, "repeat")!;
 }
 
-/** Caps of `text` with their top at `y`, slipped along the fault when `slip` is set. */
-function display(ctx: CanvasRenderingContext2D, text: string, fit: Fit, x: number, y: number, color: string, slip = false) {
+/** Caps of `text` with their top at `y`, cracked down to `ground` when it is given. */
+function display(ctx: CanvasRenderingContext2D, text: string, fit: Fit, x: number, y: number, color: string, ground?: string) {
   ctx.font = `${fit.size}px WrappedDisplay${fit.wdth}`;
   ctx.fillStyle = color;
   const cap = fit.size * CAP;
-  const draw = (dx: number) => ctx.fillText(text, x + dx, y + cap);
-  if (!slip) return draw(0);
-  const w = fit.width + 80;
-  const cut = (top: boolean) => {
-    const gap = cap * 0.014 * (top ? -1 : 1);
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x - 40, y + cap * 0.66 + gap);
-    ctx.lineTo(x + w * 0.38, y + cap * 0.56 + gap);
-    ctx.lineTo(x + w * 0.46, y + cap * 0.6 + gap);
-    ctx.lineTo(x + w, y + cap * 0.44 + gap);
-    ctx.lineTo(x + w, top ? y - 40 : y + cap + 60);
-    ctx.lineTo(x - 40, top ? y - 40 : y + cap + 60);
-    ctx.clip();
-    draw(top ? 0 : fit.size * 0.045);
-    ctx.restore();
-  };
-  cut(true);
-  cut(false);
+  ctx.letterSpacing = `${fit.size * (TRACKING[fit.wdth] ?? 0)}px`;
+  ctx.fillText(text, x, y + cap);
+  ctx.letterSpacing = "0px";
+  if (!ground) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = ground;
+  cracks(text, fit.width, cap, fit.wdth === 50 ? 3 : 7).forEach((d, i) => {
+    ctx.lineWidth = Math.max(2, fit.size * (i % 3 ? 0.011 : 0.02));
+    ctx.stroke(new Path2D(d));
+  });
+  ctx.restore();
 }
 
 /** The six lines on the card, best first; only ones this man has. */
@@ -96,22 +97,21 @@ function slab(x: number, y: number, w: number, h: number, seed: string) {
 }
 
 /** `grown` runs 0 to 1 as the core rises; 1 is the finished image. */
-export function drawPoster(ctx: CanvasRenderingContext2D, s: WrappedStats, grown = 1) {
+export function drawPoster(ctx: CanvasRenderingContext2D, s: WrappedStats, grown = 1, art: HTMLImageElement | null = null) {
   const { width: W, height: H } = POSTER;
-  const home = mineralOf(s.home[0]);
-  const gold = mineralOf("Rattlesnake Ridge").fill;
+  const home = rockOf(s.home[0], true);
   ctx.save();
-  ctx.fillStyle = INK.coal;
+  ctx.fillStyle = INK.black;
   ctx.fillRect(0, 0, W, H);
 
-  // The frame is his home AO's rock.
+  // The frame is his home AO's rock, in gold.
   const frame = slab(14, 14, W - 28, H - 28, s.name);
   ctx.fillStyle = home.fill;
   ctx.fill(frame);
   ctx.fillStyle = rockPattern(ctx, home, 2.4);
   ctx.fill(frame);
   const inset = 62;
-  ctx.fillStyle = INK.coal;
+  ctx.fillStyle = INK.black;
   ctx.fill(slab(inset, inset, W - inset * 2, H - inset * 2, s.name + "in"));
 
   const pad = 112;
@@ -119,7 +119,7 @@ export function drawPoster(ctx: CanvasRenderingContext2D, s: WrappedStats, grown
   const name = pressLines(s.name.toUpperCase(), wide, 250, 270);
   let y = 118;
   name.lines.forEach((line, i) => {
-    display(ctx, line, name.fits[i], pad, y, INK.quartz);
+    display(ctx, line, name.fits[i], pad, y, INK.chalk);
     y += name.fits[i].size * CAP + 20;
   });
 
@@ -133,12 +133,12 @@ export function drawPoster(ctx: CanvasRenderingContext2D, s: WrappedStats, grown
   ctx.beginPath();
   ctx.rect(0, 0, view.w, view.h);
   ctx.clip();
-  ctx.fillStyle = INK.seam;
+  ctx.fillStyle = INK.black;
   ctx.fillRect(0, 0, view.w, view.h);
   ctx.translate(0, (view.h - crown + 30) * (1 - grown));
   const patterns = new Map<string, CanvasPattern>();
   for (const layer of layers) {
-    const m = mineralOf(layer.site);
+    const m = rockOf(layer.site, s.home.includes(layer.site));
     const rock = new Path2D(layer.d);
     ctx.fillStyle = m.fill;
     ctx.fill(rock);
@@ -147,8 +147,8 @@ export function drawPoster(ctx: CanvasRenderingContext2D, s: WrappedStats, grown
       ctx.fillStyle = patterns.get(layer.site)!;
       ctx.fill(rock);
     }
-    ctx.strokeStyle = INK.coal;
-    ctx.lineWidth = layer.thick ? 5 : 1.5;
+    ctx.strokeStyle = layer.thick ? INK.chalk : INK.black;
+    ctx.lineWidth = layer.thick ? 4 : 1;
     ctx.stroke(rock);
   }
   ctx.restore();
@@ -157,26 +157,28 @@ export function drawPoster(ctx: CanvasRenderingContext2D, s: WrappedStats, grown
   const cx = W / 2;
   const cy = top + view.h / 2;
   const r = Math.min(262, view.h / 2 - 14);
-  ctx.fillStyle = INK.coal;
+  ctx.fillStyle = INK.black;
   ctx.fill(hexagon(cx, cy, r));
-  ctx.strokeStyle = INK.quartz;
+  ctx.strokeStyle = INK.chalk;
   ctx.lineWidth = 7;
   ctx.stroke(hexagon(cx, cy, r - 20));
   const posts = s.posts.toLocaleString("en-US");
   const count = press(posts, r * 1.36, r * 1.15);
   const cap = count.size * CAP;
-  display(ctx, posts, count, cx - count.width / 2, cy - cap / 2 - r * 0.12, gold, true);
+  display(ctx, posts, count, cx - count.width / 2, cy - cap / 2 - r * 0.12, INK.gold, INK.black);
   ctx.textAlign = "center";
-  ctx.fillStyle = INK.quartz;
+  ctx.fillStyle = INK.chalk;
   ctx.font = `${Math.round(r * 0.19)}px WrappedText`;
   ctx.fillText(s.posts === 1 ? "post" : "posts", cx, cy + cap / 2 + r * 0.16);
   ctx.textAlign = "left";
 
   // The type, then the numbers.
-  const type = press(s.type.name.toUpperCase(), wide, 150);
-  y = floor + 44;
-  display(ctx, s.type.name.toUpperCase(), type, pad, y, gold);
-  y += type.size * CAP + 66;
+  const badge = art ? 170 : 0;
+  const type = press(s.type.name.toUpperCase(), wide - badge - (badge && 24), 130);
+  y = floor + 58;
+  display(ctx, s.type.name.toUpperCase(), type, pad, y, INK.gold);
+  if (art) ctx.drawImage(art, W - pad - badge, y + (type.size * CAP - badge) / 2, badge, badge);
+  y += type.size * CAP + 80;
   const facts = posterFacts(s);
   const rows = Math.ceil(facts.length / 2);
   const step = (H - 172 - y) / rows;
@@ -187,7 +189,7 @@ export function drawPoster(ctx: CanvasRenderingContext2D, s: WrappedStats, grown
     ctx.fillStyle = INK.dust;
     ctx.font = "30px WrappedText";
     ctx.fillText(label, x, at);
-    ctx.fillStyle = INK.quartz;
+    ctx.fillStyle = INK.chalk;
     let size = 48;
     ctx.font = `${size}px WrappedText`;
     while (ctx.measureText(value).width > col && size > 26) ctx.font = `${--size}px WrappedText`;

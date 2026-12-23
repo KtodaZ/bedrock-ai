@@ -2,9 +2,13 @@ import { loadExplorerData } from "./dataExplorerSource";
 import { computeChallenge } from "./ehChallenge";
 import { fetchAttendance, fetchEhAttributions, fetchResurrectionAttributions } from "./sheet";
 import { WRAPPED_YEAR, buildWrapped, wrappedNames } from "./wrapped";
+import { buildAos } from "./wrappedAo";
 import { buildRegion } from "./wrappedRegion";
 
-/** Server-side reads of the cached sheet, so a phone gets one man's numbers instead of every row. */
+/**
+ * One man's whole story: him, any AO he runs, and Bedrock. Read on the server from the
+ * cached sheet, so a phone gets his numbers instead of every row.
+ */
 export async function loadWrapped(name: string) {
   const [data, attendance, ehLog, resurrections] = await Promise.all([
     loadExplorerData(),
@@ -13,7 +17,9 @@ export async function loadWrapped(name: string) {
     fetchResurrectionAttributions(),
   ]);
   const rows = attendance.filter((r) => r.date <= `${WRAPPED_YEAR}-12-31`);
-  return buildWrapped(data, computeChallenge(rows, ehLog, "year", resurrections), name);
+  const stats = buildWrapped(data, computeChallenge(rows, ehLog, "year", resurrections), name);
+  const region = buildRegion(data);
+  return stats && region ? { stats, region, aos: buildAos(data, stats.name) } : null;
 }
 export async function loadWrappedNames() {
   return wrappedNames(await loadExplorerData());

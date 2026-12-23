@@ -30,6 +30,9 @@ test('Sites uses the named Active status, not the reference backend’s inverted
   assert.deepEqual(lib.parseDataSites('Name,City,Active,Active,Phone\nOne,Roseville,Y,Active,secret\nTwo,Rocklin,N,Retired,secret'), [
     { name: 'One', city: 'Roseville', active: true }, { name: 'Two', city: 'Rocklin', active: false },
   ]);
+  assert.deepEqual(lib.parseDataSites('Name,City,Active,Q,Q Phone\nOne,Roseville,Active,Alex,555-0100\nTwo,Rocklin,Active,,'), [
+    { name: 'One', city: 'Roseville', active: true, siteQ: 'Alex' }, { name: 'Two', city: 'Rocklin', active: true },
+  ]);
 });
 
 test('Posts and Qsource are separate; duplicate days affect post count but not attendance percentage or streak', () => {

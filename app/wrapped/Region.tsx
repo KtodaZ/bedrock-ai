@@ -1,273 +1,151 @@
-"use client";
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
-import { MONTH_NAMES, plural, shortDay } from "../../lib/wrapped";
-import { aoFact, guesses, regionCards, type RegionCardKey, type RegionStats } from "../../lib/wrappedRegion";
-import { INK, mineralOf } from "./art";
-import Deck from "./Deck";
-import { COAL, Hexes, Line, Lineup, Press, QUARTZ, Slab, Strata, ground, num, type Ground } from "./parts";
+import type { CSSProperties } from "react";
+import { MONTH_NAMES, plural, type WrappedStats } from "../../lib/wrapped";
+import { aoFact, guesses, type RegionCardKey, type RegionStats } from "../../lib/wrappedRegion";
+import { INK, rockOf } from "./art";
+import { BLACK, CHALK, GOLD, Line, Lineup, Ore, Press, Scene, Shafts, Slab, num, on, type Ground } from "./parts";
 import styles from "./wrapped.module.css";
 
-const GOLD = mineralOf("Rattlesnake Ridge").fill;
-const RED = mineralOf("Spartan").fill;
-const ORANGE = mineralOf("Excelsior").fill;
-
-function Open({ s, recap }: { s: RegionStats; recap: string | null }) {
-  return (
-    <div className={styles.card}>
-      <div className={styles.openTop}>
-        {recap && <video className={styles.recap} src={recap} controls playsInline preload="metadata" aria-label="2026 Bedrock Recap" />}
-        <Line big>Bedrock Wrapped {s.year}</Line>
-        <Press as="h1" max={104} height={recap ? 200 : 300}>Look what we did together</Press>
-      </div>
-      <Strata scope="o" sites={s.aos.map((x) => x.site)} weights={s.aos.map((x) => x.posts)} height={420} seed="region" className={styles.rise} />
-    </div>
-  );
-}
-
-type Guess = number | null | undefined;
-function Ask({ question, options, onGuess }: { question: string; options: number[]; onGuess: (n: number) => void }) {
-  return (
-    <div className={`${styles.card} ${styles.flush}`}>
-      <div className={styles.inset}><Press as="h2" max={92} height={290}>{question}</Press></div>
-      <Lineup options={options.map((n) => ({ label: num(n), pick: () => onGuess(n) }))} />
-    </div>
-  );
-}
-
-function Posts({ s, right }: { s: RegionStats; right: boolean }) {
-  const most = Math.max(...s.months);
-  return (
-    <div className={styles.card}>
-      <Line big>{right ? "You called it. We posted" : "We posted"}</Line>
-      <Press as="h2" slip max={230} height={200}>{num(s.posts)}</Press>
-      <div className={styles.lines}>
-        <Line big>times in {s.year}</Line>
-        <Line big>{plural(s.workouts, "workout")}, {plural(s.men, "man", "men")}</Line>
-      </div>
-      <div className={`${styles.chart} ${styles.months}`} role="img" aria-label={MONTH_NAMES.map((m, i) => `${m} ${s.months[i]}`).join(", ")}>
-        {s.months.map((n, i) => (
-          <div key={i} style={{ "--i": i } as CSSProperties}>
-            <div>
-              <i style={{ height: `${(n / most) * 100}%`, background: n === most ? GOLD : INK.quartz }} />
-              {n === most && <b>{n}</b>}
-            </div>
-            <span>{MONTH_NAMES[i][0]}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Fngs({ s, right }: { s: RegionStats; right: boolean }) {
-  const { count, back, five, ten } = s.fngs;
-  const steps: [number, string, string[]][] = [
-    [back, "came back", [RED, ORANGE, GOLD]],
-    [five, "made it to five", [RED, ORANGE]],
-    [ten, "made it to ten", [RED]],
-  ];
-  return (
-    <div className={styles.card}>
-      <Line big>{right ? "You called it. First-timers" : "First-timers"}</Line>
-      <Press as="h2" slip max={210} height={200}>{num(count)}</Press>
-      <ul className={styles.key}>
-        {steps.filter(([n]) => n > 0).map(([n, what, fills]) => (
-          <li key={what}>
-            <svg viewBox="0 0 66 22" aria-hidden="true">
-              {fills.map((fill, i) => <path key={i} d={`M${11 + i * 22} 0l9.5 5.5v11l-9.5 5.5l-9.5 -5.5v-11z`} fill={fill} />)}
-            </svg>
-            <b>{num(n)}</b> {what}
-          </li>
-        ))}
-      </ul>
-      <Hexes count={count} ink={(i) => (i < ten ? RED : i < five ? ORANGE : i < back ? GOLD : INK.coal)} />
-    </div>
-  );
-}
-
-function Aos({ s }: { s: RegionStats }) {
-  return (
-    <div className={`${styles.card} ${styles.flush}`}>
-      <div className={styles.inset}><Press as="h2" max={64} height={120}>Every AO had its own sound</Press></div>
-      <ul className={`${styles.bands} ${styles.aos}`}>
-        {s.aos.map((ao, i) => {
-          const m = mineralOf(ao.site);
-          return (
-            <li key={ao.site} style={{ color: m.ink, "--i": i } as CSSProperties}>
-              <Slab fill={m.fill} seed={ao.site} />
-              <Press box={188} max={40} height={40}>{ao.site.replace(/ /g, "\u00a0")}</Press>
-              <p><b>{plural(ao.posts, "post")}</b>{aoFact(ao)}</p>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function Genre({ s }: { s: RegionStats }) {
-  const split: [string, number, string][] = [["Running", 100 - s.beatdown, "Rattlesnake Ridge"], ["Beatdown", s.beatdown, "Spartan"]];
-  return (
-    <div className={`${styles.card} ${styles.flush}`}>
-      <div className={styles.inset}>
-        <Line big>What was our genre?</Line>
-        <div className={styles.beside}>
-          <Press as="h2" slip max={190} height={190} box={235}>{`${s.beatdown}%`}</Press>
-          <Line big>beatdown</Line>
-        </div>
-        <div className={styles.lines}><Line>Coupons were not consulted.</Line></div>
-      </div>
-      <ul className={`${styles.bands} ${styles.split}`}>
-        {split.map(([name, share, site], i) => (
-          <li key={name} style={{ color: mineralOf(site).ink, flexGrow: share, "--i": i } as CSSProperties}>
-            <Slab fill={mineralOf(site).fill} seed={name} height={name === "Running" ? 170 : 420} />
-            <Press max={110} height={name === "Running" ? 60 : 110} box={name === "Running" ? 220 : 342}>{name}</Press>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Leaders({ s }: { s: RegionStats }) {
-  const { count, first } = s.leaders;
-  return (
-    <div className={styles.card}>
-      <Line big>Leadership wasn’t a solo act</Line>
-      <Press as="h2" slip max={210} height={200} color={GOLD}>{num(count)}</Press>
-      <div className={styles.lines}>
-        <Line big>different men led a workout</Line>
-        {first > 0 && <Line big><span style={{ color: GOLD }}>{num(first)}</span> for the first time on record</Line>}
-      </div>
-      <Hexes count={count} ink={(i) => (i < first ? GOLD : INK.quartz)} />
-    </div>
-  );
-}
-
-/** Every AO on a ring, joined by the men who posted at both. The closest pair stands top and bottom. */
-function Connected({ s }: { s: RegionStats }) {
-  const { twoPlus, all, pairs } = s.connected;
-  const top = pairs[0];
-  const others = s.aos.map((x) => x.site).filter((x) => x !== top.a && x !== top.b);
-  const right = Math.ceil(others.length / 2);
-  const place = new Map<string, [number, number]>();
-  const put = (site: string, degrees: number) => place.set(site, [171 + 146 * Math.sin((degrees * Math.PI) / 180), 180 - 146 * Math.cos((degrees * Math.PI) / 180)]);
-  put(top.a, 0);
-  put(top.b, 180);
-  others.forEach((site, i) => put(site, i < right ? (180 / (right + 1)) * (i + 1) : 180 + (180 / (others.length - right + 1)) * (i - right + 1)));
-  return (
-    <div className={styles.card}>
-      <Line big>More connected than you think</Line>
-      <div className={styles.beside}>
-        <Press as="h2" slip max={150} height={150} box={215} color={GOLD}>{num(twoPlus)}</Press>
-        <Line big>men at two<br />or more AOs</Line>
-      </div>
-      <div className={styles.lines}>
-        {all > 0 && <Line big>{num(all)} posted at all {s.aos.length === 11 ? "eleven" : s.aos.length}</Line>}
-        <Line>{top.a} and {top.b} shared the most: {plural(top.men, "man", "men")}</Line>
-      </div>
-      <svg className={styles.chart} viewBox="0 0 342 360" role="img" aria-label={pairs.slice(0, 5).map((p) => `${p.a} and ${p.b}, ${p.men} men`).join("; ")}>
-        {[...pairs].reverse().map((p, i) => {
-          const [x1, y1] = place.get(p.a)!, [x2, y2] = place.get(p.b)!;
-          const share = p.men / top.men;
-          return <path key={p.a + p.b} className={styles.thread} style={{ "--i": i } as CSSProperties} pathLength={1} d={`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`} stroke={p === top ? GOLD : INK.quartz} strokeWidth={p === top ? 8 : 0.6 + share * 4} opacity={p === top ? 1 : 0.12 + share * share * 0.6} />;
-        })}
-        {s.aos.map(({ site }) => {
-          const [x, y] = place.get(site)!;
-          return <path key={site} d={`M${x} ${y - 25}l21.7 12.5v25l-21.7 12.5l-21.7 -12.5v-25z`} fill={mineralOf(site).fill} stroke={INK.coal} strokeWidth="4" />;
-        })}
-      </svg>
-    </div>
-  );
-}
-
-const NEXT = [["More second posts", "Trailhead"], ["More first Qs", "Divento"], ["One AO you’ve never been to", "Excelsior"]];
-function Next() {
-  return (
-    <div className={`${styles.card} ${styles.flush}`}>
-      <div className={styles.inset}><Press as="h2" max={150} height={220}>Next year</Press></div>
-      <ul className={`${styles.bands} ${styles.wishes}`}>
-        {NEXT.map(([wish, site], i) => (
-          <li key={wish} style={{ color: mineralOf(site).ink, "--i": i } as CSSProperties}>
-            <Slab fill={mineralOf(site).fill} seed={wish} />
-            <Press max={62} height={110}>{wish}</Press>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Yours({ s }: { s: RegionStats }) {
-  return (
-    <div className={styles.card}>
-      <Line big>That was our year</Line>
-      <Press as="h2" max={150} height={300}>Now see yours</Press>
-      <Link className={`${styles.primary} ${styles.cta}`} href="/wrapped/find">Find your name</Link>
-      <div className={styles.lines}><Line big>Same gloom. Bigger circle.</Line></div>
-      <Strata scope="y" sites={s.aos.map((x) => x.site).reverse()} weights={s.aos.map(() => 1)} height={300} seed="yours" className={styles.rise} />
-    </div>
-  );
-}
-
-const LABEL: Record<RegionCardKey, string> = {
-  open: "Look what we did together",
-  posts: "Posts",
+export const REGION_LABEL: Record<RegionCardKey, string> = {
+  bedrock: "All of Bedrock",
+  total: "What Bedrock posted",
   fngs: "First-timers",
   aos: "Every AO",
-  genre: "Our genre",
   leaders: "Men who led",
   connected: "Connected AOs",
-  next: "Next year",
   yours: "Now see yours",
 };
-const GROUND: Record<RegionCardKey, Ground> = {
-  open: COAL,
-  posts: ground("Hilltop"),
-  fngs: QUARTZ,
-  aos: COAL,
-  genre: ground("Pinnacle"),
-  leaders: ground("Divento"),
-  connected: COAL,
-  next: QUARTZ,
-  yours: COAL,
+export const REGION_GROUNDS: Record<RegionCardKey, Ground> = {
+  bedrock: BLACK,
+  total: GOLD,
+  fngs: BLACK,
+  aos: BLACK,
+  leaders: CHALK,
+  connected: BLACK,
+  yours: BLACK,
 };
+export type Guess = number | null | undefined;
 
-/** What Bedrock did together, leading into "now see yours". */
-export default function Region({ stats: s, recap, start }: { stats: RegionStats; recap: string | null; start?: string }) {
-  // undefined until he picks or moves on; null when he moved on.
-  const [posts, setPosts] = useState<Guess>();
-  const [fngs, setFngs] = useState<Guess>();
-  const askPosts = guesses(s.posts, "posts");
-  const askFngs = guesses(s.fngs.count, "fngs");
-  const render: Record<RegionCardKey, ReactNode> = {
-    open: <Open s={s} recap={recap} />,
-    posts: posts === undefined
-      ? <Ask question="How many times did we post?" options={askPosts.options} onGuess={setPosts} />
-      : <Posts s={s} right={posts === askPosts.right} />,
-    fngs: fngs === undefined
-      ? <Ask question="How many first-timers?" options={askFngs.options} onGuess={setFngs} />
-      : <Fngs s={s} right={fngs === askFngs.right} />,
-    aos: <Aos s={s} />,
-    genre: <Genre s={s} />,
-    leaders: <Leaders s={s} />,
-    connected: <Connected s={s} />,
-    next: <Next />,
-    yours: <Yours s={s} />,
-  };
-  const ask: Partial<Record<RegionCardKey, { label: string; skip: () => void }>> = {
-    posts: posts === undefined ? { label: "How many times did we post?", skip: () => setPosts(null) } : undefined,
-    fngs: fngs === undefined ? { label: "How many first-timers?", skip: () => setFngs(null) } : undefined,
-  };
-  return (
-    <Deck
-      cards={regionCards(s).map((key) => ({ key, label: LABEL[key], ground: GROUND[key], ask: ask[key], render: () => render[key] }))}
-      start={start}
-      seed="region"
-      heading={`${s.year} Bedrock Wrapped`}
-      title={`Bedrock, through ${shortDay(s.asOf)}`}
-      exit={<Link className={styles.jump} href="/wrapped/find">See yours</Link>}
-    />
-  );
+/** Bedrock's year. With `me`, each card also says which part of it was his. */
+export function RegionCard({ card, s, me, guess, onGuess }: { card: RegionCardKey; s: RegionStats; me?: WrappedStats; guess: Guess; onGuess: (n: number) => void }) {
+  switch (card) {
+    case "bedrock":
+      return (
+        <div className={styles.card}>
+          <Line big>{me ? "You weren’t digging alone" : `Bedrock’s ${s.year}`}</Line>
+          <Press as="h2" struck max={104} height={280}>Look what we did together</Press>
+          <div className={styles.lines}><Line big>{plural(s.men, "man", "men")}, {s.aos.length} AOs, {plural(s.workouts, "workout")}</Line></div>
+          <Scene art="crew" wide />
+        </div>
+      );
+    case "total": {
+      const ask = guesses(s.posts);
+      if (guess === undefined)
+        return (
+          <div className={`${styles.card} ${styles.flush}`}>
+            <div className={styles.inset}><Press as="h2" max={92} height={290}>How many times did we post?</Press></div>
+            <Lineup over="gold" options={ask.options.map((n) => ({ label: num(n), pick: () => onGuess(n) }))} />
+          </div>
+        );
+      const most = Math.max(...s.months);
+      return (
+        <div className={styles.card}>
+          <Line big>{guess === ask.right ? "You called it. We posted" : "We posted"}</Line>
+          <Press as="h2" struck max={200} height={190}>{num(s.posts)}</Press>
+          <div className={styles.lines}>
+            <Line big>times in {s.year}{me && `, and ${me.posts === 1 ? "one was" : `${num(me.posts)} were`} yours`}</Line>
+            <Line>Posts by month</Line>
+          </div>
+          <Shafts values={s.months} labels={MONTH_NAMES.map((m) => m[0])} names={MONTH_NAMES} best={(i) => s.months[i] === most} ink={INK.black} hit={INK.chalk} />
+        </div>
+      );
+    }
+    case "fngs": {
+      const { count, back, five, ten } = s.fngs;
+      const steps: [number, string, string][] = [[ten, "made it to ten posts", INK.gold], [five - ten, "made it to five", INK.chalk], [back - five, "came back", INK.dust], [count - back, "still owe us a second", INK.iron]];
+      const mine = me?.fng ? "You were one of them" : me?.eh ? `You brought ${num(me.eh.count)} of them` : "";
+      return (
+        <div className={styles.card}>
+          <Line big>New men on the crew</Line>
+          <Press as="h2" struck max={180} height={180} color={INK.gold}>{num(count)}</Press>
+          {mine && <div className={styles.lines}><Line big>{mine}</Line></div>}
+          <ul className={styles.key}>
+            {steps.filter(([n]) => n > 0).map(([n, what, fill]) => <li key={what}><i style={{ background: fill }} /><b>{num(n)}</b> {what}</li>)}
+          </ul>
+          <Ore count={count} fill={(i) => (i < ten ? INK.gold : i < five ? INK.chalk : i < back ? INK.dust : INK.iron)} cut={INK.black} />
+        </div>
+      );
+    }
+    case "aos":
+      return (
+        <div className={`${styles.card} ${styles.flush}`}>
+          <div className={styles.inset}>
+            <Press as="h2" max={64} height={120}>{`${s.aos.length} shafts, one mine`}</Press>
+            {me && me.aos.visited > 0 && <div className={styles.lines}><Line>Your gold vein: {me.home.join(", ")}</Line></div>}
+          </div>
+          <ul className={`${styles.bands} ${styles.aos}`}>
+            {s.aos.map((ao, i) => {
+              const { fill, ink } = rockOf(ao.site, me?.home.includes(ao.site));
+              return (
+                <li key={ao.site} style={on({ bg: fill, ink }, { "--i": i, background: "none" })}>
+                  <Slab fill={fill} seed={ao.site} />
+                  <Press box={188} max={38} height={38}>{ao.site.replace(/ /g, "\u00a0")}</Press>
+                  <p><b>{plural(ao.posts, "post")}</b>{aoFact(ao)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      );
+    case "leaders": {
+      const { count, first } = s.leaders;
+      return (
+        <div className={styles.card}>
+          <Line big>Everybody gets a turn up front</Line>
+          <Press as="h2" struck max={190} height={180}>{num(count)}</Press>
+          <div className={styles.lines}>
+            <Line big>different men led a workout</Line>
+            {first > 0 && <Line big><mark>{num(first)}</mark> for the first time on record</Line>}
+            {me?.q && <Line big>You were one of them</Line>}
+          </div>
+          <Ore count={count} fill={(i) => (i < first ? INK.gold : INK.black)} cut={INK.chalk} />
+        </div>
+      );
+    }
+    case "connected": {
+      const { twoPlus, all, pairs } = s.connected;
+      const visited = me?.aos.visited ?? 0;
+      const top = pairs.slice(0, 5);
+      return (
+        <div className={styles.card}>
+          <Line big>The tunnels all connect</Line>
+          <div className={styles.beside}>
+            <Press as="h2" struck max={150} height={150} box={205} color={INK.gold}>{num(twoPlus)}</Press>
+            <Line big>men at two<br />or more AOs</Line>
+          </div>
+          <div className={styles.lines}>
+            {all > 0 && <Line big>{num(all)} worked all {s.aos.length}{visited === s.aos.length ? ", including you" : ""}</Line>}
+            {visited > 0 && visited < s.aos.length && <Line>You worked {visited}</Line>}
+          </div>
+          <ul className={styles.tunnels} aria-label="Men who posted at both">
+            {top.map((p, i) => (
+              <li key={p.a + p.b} style={{ "--i": i } as CSSProperties}>
+                <span>{p.a}</span><span>{p.b}</span>
+                <i style={{ height: `calc(${(8 + (p.men / top[0].men) ** 3 * 22).toFixed(1)} * var(--u))` }}>{p.men} men</i>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+    case "yours":
+      return (
+        <div className={styles.card}>
+          <Line big>That was our year</Line>
+          <Press as="h2" struck max={150} height={260}>Now see yours</Press>
+          <Link className={`${styles.primary} ${styles.cta}`} href="/wrapped">Enter your name</Link>
+          <Scene art="strike" />
+        </div>
+      );
+  }
 }

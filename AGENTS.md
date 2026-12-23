@@ -18,7 +18,7 @@ Read [README.md](README.md) for the product and local setup, [docs/architecture.
 | Milestone forecasts and reached milestones | `app/Milestones.tsx`, `lib/milestones.ts` |
 | FNG follow-through, EH family tree, Q leaders, run/beatdown AO types | `app/Community.tsx`, `lib/community.ts` |
 | AO list and AO detail pages | `app/AoPages.tsx`, `lib/aoProfile.ts` |
-| 2026 Wrapped: region story, personal stories, trading card image | `app/wrapped/`, `lib/wrapped.ts`, `lib/wrappedRegion.ts` |
+| 2026 Wrapped: start page, personal, site Q and Bedrock chapters, trading card image | `app/wrapped/`, `lib/wrapped.ts`, `lib/wrappedAo.ts`, `lib/wrappedRegion.ts` |
 | Profile month/year/over-time views | `app/PaxActivity.tsx`, `lib/paxActivity.ts`, `app/SwipeViews.tsx` |
 | Public data snapshot and source fields | `app/api/data/route.ts`, `lib/dataExplorerSource.ts` |
 | AI model, prompts, tool loop, SSE events | `app/api/chat/route.ts` |

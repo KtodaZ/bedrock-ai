@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { edge, path, seeded } from "./art";
-import type { Ground } from "./parts";
+import { on, type Ground } from "./parts";
 import styles from "./wrapped.module.css";
 
 const HOLD_MS = 240;
@@ -26,9 +26,14 @@ export function Icon({ d }: { d: string }) {
   );
 }
 
+/** The broken edge of a card on its way in or out. */
+const lip = (seed: string) => edge(seeded(seed), 390, 13, 20);
+
 export interface DeckCard {
   key: string;
   label: string;
+  /** Cards of one chapter share a stretch of the progress bar. */
+  chapter: string;
   ground: Ground;
   /** A question is open: the first step forward answers it instead of moving on. */
   ask?: { label: string; skip: () => void };
@@ -38,7 +43,7 @@ export interface DeckCard {
  * A tap-through story. Tap right or swipe left or up to go deeper, tap left or swipe
  * right or down to go back, hold to pause. With reduced motion nothing advances alone.
  */
-export default function Deck({ cards, heading, title, seed, start, exit }: { cards: DeckCard[]; heading: string; title: string; seed: string; start?: string; exit: ReactNode }) {
+export default function Deck({ cards, heading, seed, start, exit }: { cards: DeckCard[]; heading: string; seed: string; start?: string; exit: ReactNode }) {
   const [at, setAt] = useState(() => ({ index: Math.max(0, cards.findIndex((c) => c.key === start)), from: -1 }));
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -83,7 +88,7 @@ export default function Deck({ cards, heading, title, seed, start, exit }: { car
   const down = (e: PointerEvent) => {
     swiped.current = false;
     if (!e.isPrimary || e.button || (e.target as HTMLElement).closest("[role=dialog]")) return;
-    const control = !!(e.target as HTMLElement).closest("a,button,video");
+    const control = !!(e.target as HTMLElement).closest("a,button");
     press.current = { x: e.clientX, y: e.clientY, at: e.timeStamp, control };
     setHeld(true);
   };
@@ -110,7 +115,7 @@ export default function Deck({ cards, heading, title, seed, start, exit }: { car
   return (
     <main className={styles.story} style={{ color: ground.ink, background: ground.bg }}>
       <h1 className={styles.quiet}>{heading}</h1>
-      <div className={styles.stage} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPlayCapture={() => setPaused(true)} onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.preventDefault(); e.stopPropagation(); } }} onContextMenu={(e) => { if (!(e.target as HTMLElement).closest("img,video")) e.preventDefault(); }}>
+      <div className={styles.stage} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.preventDefault(); e.stopPropagation(); } }} onContextMenu={(e) => { if (!(e.target as HTMLElement).closest("dialog,[role=dialog]")) e.preventDefault(); }}>
         {shown.map((index) => {
           const { key, label, ground: g, render } = cards[index];
           const moving = shown.length > 1 && (forward ? index === at.index : index === at.from);
@@ -118,14 +123,15 @@ export default function Deck({ cards, heading, title, seed, start, exit }: { car
             <section
               key={key}
               className={`${styles.panel} ${moving ? (forward ? styles.sink : styles.lift) : ""}`}
-              style={{ background: g.bg, color: g.ink, zIndex: moving ? 2 : 1 }}
+              style={on(g, { zIndex: moving ? 2 : 1 })}
               aria-hidden={index !== at.index}
               aria-roledescription="card"
               aria-label={`${label}, ${index + 1} of ${cards.length}`}
             >
               {moving && (
                 <svg className={styles.lip} viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true">
-                  <path d={path([...edge(seeded(seed + index), 390, 13, 20), [390, 27], [0, 27]])} fill={g.bg} />
+                  <path d={path([...lip(seed + index), [390, 27], [0, 27]])} fill={g.bg} />
+                  <path d={path(lip(seed + index)).slice(0, -1)} fill="none" stroke={g.ink} strokeWidth="2" vectorEffect="non-scaling-stroke" />
                 </svg>
               )}
               <div className={styles.frame}>{render(still)}</div>
@@ -136,8 +142,8 @@ export default function Deck({ cards, heading, title, seed, start, exit }: { car
 
       <div className={styles.chrome}>
         <div className={styles.progress} aria-hidden="true">
-          {cards.map(({ key }, i) => (
-            <span key={key}>
+          {cards.map(({ key, chapter }, i) => (
+            <span key={key} className={i && chapter !== cards[i - 1].chapter ? styles.chapter : ""}>
               <i
                 key={i !== at.index ? "idle" : skip ? "asking" : "now"}
                 className={i === at.index && running ? styles.filling : ""}
@@ -148,7 +154,7 @@ export default function Deck({ cards, heading, title, seed, start, exit }: { car
           ))}
         </div>
         <div className={styles.bar}>
-          <span>{title}</span>
+          <span>{card.chapter}</span>
           {running && (
             <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "Play" : "Pause"}>
               <Icon d={paused ? "M8 5v14l10-7z" : "M8 6v12M16 6v12"} />

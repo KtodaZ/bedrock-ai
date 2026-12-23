@@ -193,6 +193,13 @@ export default function HomeDashboard() {
       <span aria-hidden="true">›</span>
     </Link>
   );
+  const wrapped = (
+    <Link href="/wrapped" className={`relative flex min-h-[92px] items-center overflow-hidden rounded-xl bg-[#0A0908] px-4 text-[#F4F0E4] ${focus}`} style={{ border: "1px solid #F5B82E" }}>
+      <span className="relative z-10 text-[22px] font-extrabold leading-tight">2026 Bedrock Wrapped<span className="block text-sm font-semibold text-[#F5B82E]">Dig up your year ›</span></span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+      <img src="/wrapped/art/pickaxe.webp" alt="" className="absolute -right-6 top-1/2 h-[100px] w-auto -translate-y-1/2" />
+    </Link>
+  );
   const footer = (
     <p className="flex justify-center gap-[18px] text-[13px]">
       <Link href="/how-it-works" className={`rounded py-3 underline underline-offset-2 ${focus}`} style={{ color: T.link }}>How it works</Link>
@@ -205,6 +212,7 @@ export default function HomeDashboard() {
       <h1 className="sr-only">Bedrock Data</h1>
       <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
         <div className="lg:hidden"><SearchBox /></div>
+        {wrapped}
         {query.isPending ? (
           <section className={card} style={cardStyle}><p className="text-sm" style={{ color: T.muted }} role="status">Loading recorded attendance…</p></section>
         ) : !query.data ? (

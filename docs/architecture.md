@@ -40,9 +40,9 @@ Every public page except `/wrapped` renders inside `app/AppShell.tsx`: a header 
 | `/data/aos?ao=NAME` | `app/AoPages.tsx`, `lib/aoProfile.ts` | AO list (no `ao`) and one AO's turnout over time, growth, top PAX, top Qs, Q draw, biggest workouts, weekdays, FNGs, and a second-AO comparison |
 | `/data/milestones` | `app/Milestones.tsx`, `lib/milestones.ts` | Pace-based forecasts for 100, 500, then every 500 (filterable to every 100, 500s, or 1,000s), actual reached milestones |
 | `/data/community` | `app/Community.tsx`, `lib/community.ts` | FNG follow-through by month, Roster EH family tree, first-Q candidates, Q ratio among regulars, run-site vs beatdown Q mix |
-| `/wrapped` | `app/wrapped/Region.tsx`, `lib/wrappedRegion.ts` | Region's 2026 story, ending in a link to the name picker; `?card=KEY` opens a card |
-| `/wrapped/find` | `app/wrapped/Picker.tsx` | Name picker for PAX with a 2026 post |
-| `/wrapped/[name]` | `app/wrapped/Story.tsx`, `lib/wrapped.ts` | One man's 2026 story and downloadable trading card; unknown or hidden names get the picker |
+| `/wrapped` | `app/wrapped/Entrance.tsx` | Start page: he enters his F3 name, which this browser remembers; `?other` is for looking up someone else and leaves that name alone. `/wrapped/find` redirects here |
+| `/wrapped/bedrock` | `app/wrapped/Story.tsx`, `lib/wrappedRegion.ts` | Bedrock's 2026 on its own; `?card=KEY` opens a card |
+| `/wrapped/[name]` | `app/wrapped/Story.tsx`, `lib/wrapped.ts`, `lib/wrappedAo.ts`, `lib/wrappedRegion.ts` | One story in chapters: his year, any AO he runs, Bedrock's year, and his downloadable card; unknown or hidden names get the start page |
 | `GET /api/data` | `app/api/data/route.ts` | Allowlisted attendance, Roster names/regions/EH credit, and active Sites; no AI calls |
 | `/how-it-works` | `app/how-it-works/page.tsx` | Public product explanation |
 | `/connect` | `app/connect/page.tsx` | Public connector instructions; no real key in HTML |
@@ -139,11 +139,13 @@ The run-site vs beatdown section uses AO types supplied by the region in `lib/co
 
 ### 2026 Wrapped
 
-`/wrapped` and `/wrapped/[name]` are server-rendered from the same public snapshot as `/api/data` (`lib/wrappedSource.ts`), with no AI, storage, or sheet writes. Everything is fixed to 2026: later rows are ignored, and the story shows the snapshot date. `app/wrapped/Deck.tsx` runs both stories (tap, swipe, keys, hold to pause, 7 seconds a card, no autoplay with reduced motion).
+`/wrapped`, `/wrapped/bedrock`, and `/wrapped/[name]` are server-rendered from the same public snapshot as `/api/data` (`lib/wrappedSource.ts`), with no AI, storage, or sheet writes. Everything is fixed to 2026: later rows are ignored, and the story shows the snapshot date. `app/wrapped/Deck.tsx` runs the story (tap, swipe, keys, hold to pause, 7 seconds a card, no autoplay with reduced motion).
 
 Personal stats in `lib/wrapped.ts` reuse the profile, milestone, community, and EH helpers, so counts match those pages. A card is left out when there is nothing to show; `wrappedCards` holds the rules. Rank appears only for the top 25 and a percentile only for the top half. Favorite day and best month need 3 posts. CSAUPs and other events count as posts, never as AOs. “First recorded Q” means first in the sheet, which starts in May 2025. A Q marked on a man's own FNG row is ignored when another man is credited as Q at that workout. EH names match as written in Roster, apart from the few clear misspellings in `EH_ALIASES`; that map is for Wrapped only, so standings and the family tree are unchanged. Under-18 and archived men have no Wrapped, and are neither named nor counted on anyone else's card.
 
-Region stats in `lib/wrappedRegion.ts` are computed from the same rows and carry no names or rankings of men. The kind of fact shown for each AO is chosen in `FACTS`; its number is computed. Leader, first-Q, and per-AO Q counts skip the same FNG-row Qs as the personal stories (`dayOneQuirk`). Set `RECAP_VIDEO` to the Recap's URL to show it on the first card; `null` hides the slot. The separate 90-second Wrapped video links to this page and has no slot.
+The AO chapter (`lib/wrappedAo.ts`) appears only for the man named in the Sites tab's `Q` column, for each active AO listed under him, read live so a handoff in the sheet moves it. Two names in one cell both get it. The tab's phone columns are never read.
+
+Region stats in `lib/wrappedRegion.ts` are computed from the same rows and carry no names or rankings of men. The kind of fact shown for each AO is chosen in `FACTS`; its number is computed. Leader, first-Q, and per-AO Q counts skip the same FNG-row Qs as the personal stories (`dayOneQuirk`). In a man's story the same cards also say which part was his.
 
 ## Chat request lifecycle
 

@@ -235,7 +235,6 @@ test('Region totals count posts, workouts, men and months from 2026 only', () =>
   assert.deepEqual([s.posts, s.workouts, s.men], [4, 3, 2]);
   assert.deepEqual(s.months.slice(0, 3), [3, 0, 1]);
   assert.equal(s.months.reduce((a, b) => a + b), s.posts);
-  assert.equal(s.beatdown, 67); // CSAUP is neither a run nor a beatdown
   assert.doesNotMatch(JSON.stringify(s), /Kid|Gone|Alex|Bo\b/); // no names at all
 });
 
@@ -255,6 +254,8 @@ test('Leaders, connected AOs and AO facts', () => {
   assert.deepEqual(s.aos.map(a => [a.site, a.posts, a.isNew, R.aoFact(a)]), [['Hilltop', 3, true, '1 different Q'], ['Divento', 1, false, '1 different man']]);
   assert.ok(R.regionCards(s).includes('connected'));
   assert.ok(!R.regionCards(s).includes('fngs'));
+  assert.ok(R.regionCards(s).includes('yours'));
+  assert.ok(!R.regionCards(s, true).includes('yours')); // a man already in his own story
 });
 
 test('Region story needs 2026 data and stops at Dec 31', () => {
@@ -263,14 +264,12 @@ test('Region story needs 2026 data and stops at Dec 31', () => {
   assert.deepEqual([s.posts, s.asOf], [1, '2026-12-30']); // the last 2026 row
 });
 
-test('Every guess offers three different answers, one of them right; no Recap is set', () => {
-  for (const [n, kind] of [[5541, 'posts'], [120, 'posts'], [65, 'fngs'], [1, 'fngs']]) {
-    const g = R.guesses(n, kind);
+test('The post guess offers three different answers, one of them right', () => {
+  for (const n of [5541, 120, 1]) {
+    const g = R.guesses(n);
     assert.equal(new Set(g.options).size, 3);
     assert.ok(g.options.includes(g.right));
-    assert.ok(g.options.every(o => o >= 0));
   }
-  assert.equal(R.RECAP_VIDEO, null);
 });
 
 test('Clear EH misspellings reach the right man, both ways; unsure ones stay as written', () => {
@@ -286,4 +285,25 @@ test('Region leaders and AO Q counts skip a day-one Q when another man is credit
   const s = region([row('Newt', '2026-10-29', { fng: true, q: true }), row('Vet', '2026-10-29', { q: true }), row('Solo', '2026-10-30', { fng: true, q: true })]);
   assert.deepEqual(s.leaders, { count: 2, first: 2 });
   assert.equal(s.aos[0].qs, 2);
+});
+
+const A = load('lib/wrappedAo');
+const aos = (name, rows, siteQ) => A.buildAos({ rows, people: [person('Alex'), person('Newt')], sites: [{ ...site('Divento'), siteQ }, { ...site('CSAUP', false), siteQ: 'Alex' }], asOf: ASOF, loadedAt: '' }, name);
+
+test('Only the man in the Q column gets the site section, and only for active AOs', () => {
+  const rows = [row('Alex', '2026-01-05', { q: true }), row('Bo', '2026-01-05'), row('Bo', '2026-01-12', { q: true }), row('Newt', '2026-01-12', { fng: true }), row('Alex', '2026-02-01', { site: 'CSAUP' }), row('Bo', '2025-12-30'), row('Kid (<18)', '2026-01-12')];
+  const [ao, ...more] = aos('Alex', rows, ' alex ');
+  assert.equal(more.length, 0);
+  assert.deepEqual([ao.site, ao.posts, ao.workouts, ao.men, ao.average, ao.his, ao.firstPosts, ao.qs, ao.firstQs], ['Divento', 4, 2, 3, 2, 1, 1, 2, 2]);
+  assert.deepEqual(ao.regulars, [{ name: 'Bo', posts: 2 }, { name: 'Newt', posts: 1 }]);
+  assert.doesNotMatch(JSON.stringify(ao), /Kid/);
+  assert.deepEqual(aos('Bo', rows, 'Alex'), []);
+  assert.deepEqual(aos('Alex', rows, undefined), []);
+});
+
+test('Two site Qs in one cell both get the section', () => {
+  const rows = [row('Alex', '2026-01-05'), row('Bo', '2026-01-05')];
+  assert.deepEqual(aos('Alex', rows, 'Alex / Bo')[0].with, ['Bo']);
+  assert.deepEqual(aos('Bo', rows, 'Alex and Bo')[0].with, ['Alex']);
+  assert.deepEqual(aos('Al', rows, 'Alex and Bo'), []);
 });

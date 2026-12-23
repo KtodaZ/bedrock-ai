@@ -1,13 +1,9 @@
 import { connection } from "next/server";
-import { loadRegion, loadWrappedNames } from "@/lib/wrappedSource";
-import { RECAP_VIDEO } from "@/lib/wrappedRegion";
-import Picker from "./Picker";
-import Region from "./Region";
+import { loadWrappedNames } from "@/lib/wrappedSource";
+import Entrance from "./Entrance";
 
-export default async function WrappedPage({ searchParams }: { searchParams: Promise<{ card?: string | string[] }> }) {
+export default async function WrappedPage({ searchParams }: { searchParams: Promise<{ other?: string | string[] }> }) {
   await connection();
-  const stats = await loadRegion();
-  if (!stats) return <Picker names={await loadWrappedNames()} />;
-  const { card } = await searchParams;
-  return <Region stats={stats} recap={RECAP_VIDEO} start={typeof card === "string" ? card : undefined} />;
+  const { other } = await searchParams;
+  return <Entrance key={String(other !== undefined)} names={await loadWrappedNames()} other={other !== undefined} />;
 }

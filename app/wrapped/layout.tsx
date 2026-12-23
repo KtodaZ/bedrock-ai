@@ -4,9 +4,9 @@ import { display, text } from "./fonts";
 export const metadata: Metadata = {
   metadataBase: new URL("https://data.f3bedrock.com"),
   title: "2026 Bedrock Wrapped",
-  description: "Your 2026 with F3 Bedrock, one layer per post.",
+  description: "Dig up your 2026 with F3 Bedrock.",
 };
-export const viewport: Viewport = { themeColor: "#14120F", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0A0908", viewportFit: "cover" };
 
 export default function WrappedLayout({ children }: { children: React.ReactNode }) {
   return <div className={`${display.variable} ${text.variable}`}>{children}</div>;

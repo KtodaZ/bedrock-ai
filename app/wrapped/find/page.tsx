@@ -1,8 +1,6 @@
-import { connection } from "next/server";
-import { loadWrappedNames } from "@/lib/wrappedSource";
-import Picker from "../Picker";
+import { redirect } from "next/navigation";
 
-export default async function FindPage() {
-  await connection();
-  return <Picker names={await loadWrappedNames()} />;
+/** The old name list; links to it are already out. */
+export default function FindPage() {
+  redirect("/wrapped");
 }

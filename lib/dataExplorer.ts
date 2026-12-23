@@ -19,6 +19,8 @@ export interface DataSite {
   name: string;
   city: string;
   active: boolean;
+  /** Site Q as written on the Sites tab; absent when the cell is blank. */
+  siteQ?: string;
 }
 export interface ExplorerData {
   rows: DataRow[];
@@ -148,7 +150,8 @@ export function parseDataSites(csv: string): DataSite[] {
   const [headers = [], ...values] = readDataCSV(csv);
   const name = headers.indexOf("Name"),
     city = headers.indexOf("City");
-  const status = headers.lastIndexOf("Active");
+  const status = headers.lastIndexOf("Active"),
+    siteQ = headers.indexOf("Q");
   if (name < 0 || status < 0)
     throw new Error("Sites is missing Name or Active");
   return values
@@ -157,6 +160,7 @@ export function parseDataSites(csv: string): DataSite[] {
       name: row[name],
       city: row[city] ?? "",
       active: /^(y|yes|active|true)$/i.test(row[status] ?? ""),
+      ...(row[siteQ]?.trim() ? { siteQ: row[siteQ].trim() } : {}),
     }));
 }
 export function defaultDataFilters(asOf: string): DataFilters {

@@ -11,12 +11,6 @@ import {
 import { aoKind, bedrockFngDates } from "./community";
 import { WRAPPED_YEAR, dayOneQuirk, plural, wrappedSnapshot } from "./wrapped";
 
-/**
- * Slot for the song-led Recap video. Set its URL (an .mp4 on our own hosting) to show it on
- * the first card. The 90-second Wrapped video sends men here, so it does not go in this slot.
- */
-export const RECAP_VIDEO: string | null = null;
-
 const inYear = (date: string) => date.startsWith(`${WRAPPED_YEAR}-`);
 
 export interface RegionAo {
@@ -40,8 +34,6 @@ export interface RegionStats {
   /** First-timers, and how many of them reached 2, 5 and 10 days. Each group holds the next. */
   fngs: { count: number; back: number; five: number; ten: number };
   aos: RegionAo[];
-  /** Beatdown share of posts at AOs, as a whole percent. */
-  beatdown: number;
   leaders: { count: number; first: number };
   connected: {
     twoPlus: number;
@@ -51,7 +43,7 @@ export interface RegionStats {
   };
 }
 
-/** Which true thing each AO is known for in the videos. The numbers are always computed. */
+/** Which true thing each AO is known for. The numbers are always computed. */
 type FactKind = "men" | "qs" | "firstPosts" | "run" | "biggest" | "runs" | "isNew" | "workouts";
 const FACTS: Record<string, FactKind> = {
   Divento: "men",
@@ -116,7 +108,6 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
     })
     .filter((ao) => ao.posts)
     .sort((a, b) => b.posts - a.posts || a.site.localeCompare(b.site));
-  const typed = posts.filter((r) => aoKind(r.site));
 
   const firstQ = new Map<string, string>();
   for (const r of qs)
@@ -149,7 +140,6 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
     ),
     fngs: { count: fngs.length, back: reached(2), five: reached(5), ten: reached(10) },
     aos,
-    beatdown: Math.round((typed.filter((r) => aoKind(r.site) === "beatdown").length / Math.max(1, typed.length)) * 100),
     leaders: {
       count: count(qs.filter((r) => inYear(r.date)), who),
       first: [...firstQ.values()].filter(inYear).length,
@@ -163,29 +153,23 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
 }
 
 export type RegionCardKey =
-  | "open" | "posts" | "fngs" | "aos" | "genre" | "leaders" | "connected" | "next" | "yours";
-/** Cards with something to say, in the script's order. */
-export function regionCards(s: RegionStats): RegionCardKey[] {
+  | "bedrock" | "total" | "fngs" | "aos" | "leaders" | "connected" | "yours";
+/** Cards with something to say. `own` when they follow a man's own cards. */
+export function regionCards(s: RegionStats, own = false): RegionCardKey[] {
   const show: [RegionCardKey, boolean][] = [
-    ["open", true],
-    ["posts", true],
+    ["bedrock", true],
+    ["total", true],
     ["fngs", s.fngs.count > 0],
     ["aos", s.aos.length > 1],
-    ["genre", s.beatdown > 0 && s.beatdown < 100],
     ["leaders", s.leaders.count > 0],
     ["connected", s.connected.pairs.length > 0],
-    ["next", true],
-    ["yours", true],
+    ["yours", !own],
   ];
   return show.flatMap(([key, on]) => (on ? [key] : []));
 }
 
-/** Three round answers to pick from, low to high. The right one is last for posts and in the middle for men. */
-export function guesses(answer: number, kind: "posts" | "fngs"): { options: number[]; right: number } {
-  if (kind === "posts") {
-    const right = Math.max(500, Math.round(answer / 500) * 500);
-    return { options: [right * 0.4, right * 0.7, right].map((n) => Math.round(n / 100) * 100), right };
-  }
-  const gap = Math.max(1, Math.round(answer / 3 / 5) * 5);
-  return { options: [answer - gap, answer, answer + gap], right: answer };
+/** Three round post counts to pick from, low to high. The right one is last. */
+export function guesses(answer: number): { options: number[]; right: number } {
+  const right = Math.max(500, Math.round(answer / 500) * 500);
+  return { options: [right * 0.4, right * 0.7, right].map((n) => Math.round(n / 100) * 100), right };
 }
