@@ -117,7 +117,12 @@ The calendar is a labeled group of static date cells, not a date-picker grid. Pu
 Attendance trends contain attendance graphs, a comparison of up to four AOs, and weekly turnout heatmap; AO directory details stay out of this surface. Native disclosure contains AO selection and weekly chart numbers. Named legends, weekly numbers, heatmap values, and accessible chart descriptions supplement color.
 Milestones default to every 100 posts, emphasizing 500s and 1,000s. Keep search and the time window visible; milestone interval, region, sorting, and CSV export live in More options. Place the optional timeline in a closed native disclosure below the people and pagination; selected bars expose pressed state and filter the list. Forecast definitions remain in their own disclosure.
 
+## Wrapped
+`/wrapped` is the one surface outside the dark purple identity. It is a full-screen story built on a drill core: each AO is a mineral with its own color and rock pattern, each post is one layer. Tokens, patterns, and lettering live in `app/wrapped/art.ts` and `app/wrapped/wrapped.module.css`; do not carry them into the rest of the app, or the app's purple into Wrapped.
+Coal `#14120F` and quartz `#EEF0EA` are the grounds and text; every other card ground is a flat AO color. Give a new AO its own mineral in `AO_MINERALS`; until then it shows as quartz. Headlines are Anybody Black, each line set to the width that fills the box; lines are Instrument Sans 600 (both self-hosted, SIL OFL). The slipped cut belongs to a card's one big number or date. Broken edges are straight chips. No gradients, glows, or rounded cards.
+One headline, one number, one or two short lines, and one visual per card. Sizes use `--u`, so check 375×550 as well as 390×844. Reduced motion turns off autoplay and all animation.
+
 ## Do's and Don'ts
-- Do preserve the existing dark purple identity across Chat, EH Challenge, and Data.
+- Do preserve the existing dark purple identity across Chat, EH Challenge, and Data. Wrapped is the only exception.
 - Do keep pinned names, native controls, visible focus, and attendance labels usable on phones.
 - Don't replace semantic calendar labels with color alone or turn static dates into implied buttons.
