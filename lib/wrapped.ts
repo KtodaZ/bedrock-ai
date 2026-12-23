@@ -355,6 +355,30 @@ export function paxType(s: TypeInput): PaxType {
 }
 
 /**
+ * Roster EH'er spellings that are clearly another PAX's name written differently. Wrapped
+ * only; standings and the family tree still use the Roster as written. Add a spelling only
+ * when it can't be anyone else: "Glass 2.0", for one, may be Glass's son.
+ */
+const EH_ALIASES: Record<string, string> = {
+  milkman: "Milk Man",
+  razz: "Razzmatazz",
+  alice: "A.L.I.C.E",
+  "a.l.i.c.e.": "A.L.I.C.E",
+  "excite bike": "Excitebike",
+};
+const ehName = (name: string) => EH_ALIASES[normalizeDataName(name)] ?? name.trim();
+
+/**
+ * Finds Qs on a man's own FNG row at a workout where another man, not new that day, is
+ * credited as Q. Those are taken as sheet quirks, not as leading on day one.
+ */
+export function dayOneQuirk(rows: DataRow[]) {
+  const at = (r: DataRow) => `${r.date}\0${r.site}`;
+  const led = new Set(rows.filter((r) => r.post && r.q && !r.fng).map(at));
+  return (r: DataRow) => r.q && r.fng && led.has(at(r));
+}
+
+/**
  * Null when the name has no public 2026 post, which is also the answer for under-18
  * and archived names. `challenge` is computeChallenge(…, "year") on rows through
  * Dec 31; its hidden men are neither named nor counted.
@@ -406,14 +430,7 @@ export function buildWrapped(
       activity.get(`${WRAPPED_YEAR}-${String(i + 1).padStart(2, "0")}`) ?? 0,
   );
 
-  // A Q on a man's own FNG row, with someone else credited as Q that day, is taken as a
-  // sheet quirk rather than told as his first Q.
-  const doubtful = (r: DataRow) =>
-    r.fng &&
-    data.rows.some(
-      (o) =>
-        o.post && o.q && !o.fng && o.date === r.date && o.site === r.site,
-    );
+  const doubtful = dayOneQuirk(data.rows);
   const allQs = all.filter((r) => r.q && !doubtful(r));
   const qRows = allQs.filter(inYear);
   const qTarget = [10, ...allQs.map((_, i) => (i + 1) * 25)]
@@ -441,7 +458,7 @@ export function buildWrapped(
     (f) => f.name !== HIDDEN_PAX && isPublicDataName(f.name),
   );
   const ehMen = newMen
-    .filter((f) => f.ehBy && normalizeDataName(f.ehBy) === key)
+    .filter((f) => f.ehBy && normalizeDataName(ehName(f.ehBy)) === key)
     .sort((a, b) => a.firstPost.localeCompare(b.firstPost))
     .map((f) => ({ name: f.name, posts: f.posts }));
 
@@ -526,7 +543,7 @@ export function buildWrapped(
             site: fngRow.site,
             ehBy:
               person?.ehBy && isPublicDataName(person.ehBy)
-                ? person.ehBy
+                ? ehName(person.ehBy)
                 : null,
             classSize: newMen.length,
           }

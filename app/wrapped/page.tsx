@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { loadRegion, loadWrappedNames } from "@/lib/wrappedSource";
-import { WRAPPED_FILM } from "@/lib/wrappedRegion";
+import { RECAP_VIDEO } from "@/lib/wrappedRegion";
 import Picker from "./Picker";
 import Region from "./Region";
 
@@ -9,5 +9,5 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
   const stats = await loadRegion();
   if (!stats) return <Picker names={await loadWrappedNames()} />;
   const { card } = await searchParams;
-  return <Region stats={stats} film={WRAPPED_FILM} start={typeof card === "string" ? card : undefined} />;
+  return <Region stats={stats} recap={RECAP_VIDEO} start={typeof card === "string" ? card : undefined} />;
 }

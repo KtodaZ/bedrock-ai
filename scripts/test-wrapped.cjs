@@ -263,12 +263,27 @@ test('Region story needs 2026 data and stops at Dec 31', () => {
   assert.deepEqual([s.posts, s.asOf], [1, '2026-12-30']); // the last 2026 row
 });
 
-test('Every guess offers three different answers, one of them right; no film is set', () => {
+test('Every guess offers three different answers, one of them right; no Recap is set', () => {
   for (const [n, kind] of [[5541, 'posts'], [120, 'posts'], [65, 'fngs'], [1, 'fngs']]) {
     const g = R.guesses(n, kind);
     assert.equal(new Set(g.options).size, 3);
     assert.ok(g.options.includes(g.right));
     assert.ok(g.options.every(o => o >= 0));
   }
-  assert.equal(R.WRAPPED_FILM, null);
+  assert.equal(R.RECAP_VIDEO, null);
+});
+
+test('Clear EH misspellings reach the right man, both ways; unsure ones stay as written', () => {
+  const rows = [row('Milk Man', '2026-01-05'), row('Glass', '2026-01-05'), row('New One', '2026-02-01', { fng: true }), row('New Two', '2026-02-01', { fng: true })];
+  const roster = [person('Milk Man'), person('Glass'), person('New One', 'Milkman'), person('New Two', 'Glass 2.0')];
+  assert.deepEqual(build('Milk Man', rows, roster).eh, { count: 1, men: [{ name: 'New One', posts: 1 }] });
+  assert.equal(build('New One', rows, roster).fng.ehBy, 'Milk Man');
+  assert.equal(build('Glass', rows, roster).eh, null);
+  assert.equal(build('New Two', rows, roster).fng.ehBy, 'Glass 2.0');
+});
+
+test('Region leaders and AO Q counts skip a day-one Q when another man is credited', () => {
+  const s = region([row('Newt', '2026-10-29', { fng: true, q: true }), row('Vet', '2026-10-29', { q: true }), row('Solo', '2026-10-30', { fng: true, q: true })]);
+  assert.deepEqual(s.leaders, { count: 2, first: 2 });
+  assert.equal(s.aos[0].qs, 2);
 });

@@ -167,7 +167,7 @@
 }
 
 /* ── Region story ── */
-.film { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: calc(20 * var(--u)); background: #000; cursor: default; }
+.recap { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: calc(20 * var(--u)); background: #000; cursor: default; }
 .bar .jump { width: auto; padding: 0 10px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
 .months { margin-top: calc(38 * var(--u)); display: flex; gap: calc(6 * var(--u)); align-items: stretch; }
 .months > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 13px; }

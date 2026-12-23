@@ -9,10 +9,13 @@ import {
   type ExplorerData,
 } from "./dataExplorer";
 import { aoKind, bedrockFngDates } from "./community";
-import { WRAPPED_YEAR, plural, wrappedSnapshot } from "./wrapped";
+import { WRAPPED_YEAR, dayOneQuirk, plural, wrappedSnapshot } from "./wrapped";
 
-/** Set to the film's URL (an .mp4 on our own hosting) to show it on the first card. */
-export const WRAPPED_FILM: string | null = null;
+/**
+ * Slot for the song-led Recap video. Set its URL (an .mp4 on our own hosting) to show it on
+ * the first card. The 90-second Wrapped video sends men here, so it does not go in this slot.
+ */
+export const RECAP_VIDEO: string | null = null;
 
 const inYear = (date: string) => date.startsWith(`${WRAPPED_YEAR}-`);
 
@@ -48,7 +51,7 @@ export interface RegionStats {
   };
 }
 
-/** Which true thing each AO is known for in the film. The numbers are always computed. */
+/** Which true thing each AO is known for in the videos. The numbers are always computed. */
 type FactKind = "men" | "qs" | "firstPosts" | "run" | "biggest" | "runs" | "isNew" | "workouts";
 const FACTS: Record<string, FactKind> = {
   Divento: "men",
@@ -81,6 +84,8 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
   const who = (r: DataRow) => normalizeDataName(r.pax);
   const recorded = data.rows.filter((r) => r.post && isPublicDataName(r.pax));
   const posts = recorded.filter((r) => inYear(r.date));
+  const quirk = dayOneQuirk(recorded);
+  const qs = recorded.filter((r) => r.q && !quirk(r));
   const count = <T,>(rows: DataRow[], of: (r: DataRow) => T) => new Set(rows.map(of)).size;
 
   const dates = new Map<string, Set<string>>();
@@ -102,7 +107,7 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
         posts: at.length,
         workouts: turnout.size,
         men: count(at, who),
-        qs: count(at.filter((r) => r.q), who),
+        qs: count(qs.filter((r) => r.site === site && inYear(r.date)), who),
         biggest: Math.max(0, ...[...turnout.values()].map((men) => men.size)),
         firstPosts: fngs.filter(([, f]) => f.site === site).length,
         run: aoKind(site) === "run",
@@ -114,8 +119,8 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
   const typed = posts.filter((r) => aoKind(r.site));
 
   const firstQ = new Map<string, string>();
-  for (const r of recorded)
-    if (r.q && r.date < (firstQ.get(who(r)) ?? "9999")) firstQ.set(who(r), r.date);
+  for (const r of qs)
+    if (r.date < (firstQ.get(who(r)) ?? "9999")) firstQ.set(who(r), r.date);
 
   const active = new Set(aos.map((ao) => ao.site));
   const visited = new Map<string, Set<string>>();
@@ -146,7 +151,7 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
     aos,
     beatdown: Math.round((typed.filter((r) => aoKind(r.site) === "beatdown").length / Math.max(1, typed.length)) * 100),
     leaders: {
-      count: count(posts.filter((r) => r.q), who),
+      count: count(qs.filter((r) => inYear(r.date)), who),
       first: [...firstQ.values()].filter(inYear).length,
     },
     connected: {
@@ -159,7 +164,7 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
 
 export type RegionCardKey =
   | "open" | "posts" | "fngs" | "aos" | "genre" | "leaders" | "connected" | "next" | "yours";
-/** Cards with something to say, in the film's order. */
+/** Cards with something to say, in the script's order. */
 export function regionCards(s: RegionStats): RegionCardKey[] {
   const show: [RegionCardKey, boolean][] = [
     ["open", true],

@@ -12,13 +12,13 @@ const GOLD = mineralOf("Rattlesnake Ridge").fill;
 const RED = mineralOf("Spartan").fill;
 const ORANGE = mineralOf("Excelsior").fill;
 
-function Open({ s, film }: { s: RegionStats; film: string | null }) {
+function Open({ s, recap }: { s: RegionStats; recap: string | null }) {
   return (
     <div className={styles.card}>
       <div className={styles.openTop}>
-        {film && <video className={styles.film} src={film} controls playsInline preload="metadata" aria-label="The 2026 Bedrock Wrapped film" />}
+        {recap && <video className={styles.recap} src={recap} controls playsInline preload="metadata" aria-label="2026 Bedrock Recap" />}
         <Line big>Bedrock Wrapped {s.year}</Line>
-        <Press as="h1" max={104} height={film ? 200 : 300}>Look what we did together</Press>
+        <Press as="h1" max={104} height={recap ? 200 : 300}>Look what we did together</Press>
       </div>
       <Strata scope="o" sites={s.aos.map((x) => x.site)} weights={s.aos.map((x) => x.posts)} height={420} seed="region" className={styles.rise} />
     </div>
@@ -235,14 +235,14 @@ const GROUND: Record<RegionCardKey, Ground> = {
 };
 
 /** What Bedrock did together, leading into "now see yours". */
-export default function Region({ stats: s, film, start }: { stats: RegionStats; film: string | null; start?: string }) {
+export default function Region({ stats: s, recap, start }: { stats: RegionStats; recap: string | null; start?: string }) {
   // undefined until he picks or moves on; null when he moved on.
   const [posts, setPosts] = useState<Guess>();
   const [fngs, setFngs] = useState<Guess>();
   const askPosts = guesses(s.posts, "posts");
   const askFngs = guesses(s.fngs.count, "fngs");
   const render: Record<RegionCardKey, ReactNode> = {
-    open: <Open s={s} film={film} />,
+    open: <Open s={s} recap={recap} />,
     posts: posts === undefined
       ? <Ask question="How many times did we post?" options={askPosts.options} onGuess={setPosts} />
       : <Posts s={s} right={posts === askPosts.right} />,
