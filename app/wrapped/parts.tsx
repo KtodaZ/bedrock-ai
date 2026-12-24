@@ -20,7 +20,7 @@ export const GOLD: Ground = { bg: INK.gold, ink: INK.black };
 export const CHALK: Ground = { bg: INK.chalk, ink: INK.black };
 /** Sets a surface's colours; `--ground` is what shows through the cracks in its letters. */
 export const on = ({ bg, ink }: Ground, more: Record<string, string | number> = {}) =>
-  ({ background: bg, color: ink, "--ground": bg, ...more }) as CSSProperties;
+  ({ background: bg, color: ink, "--ground": bg, "--ink": ink, ...more }) as CSSProperties;
 
 /** The woodcut scenes, white cuts on clear. */
 export const ART = ["entrance", "strike", "cart", "crew", "lantern", "pair", "handoff", "foreman", "pickaxe"] as const;
@@ -176,16 +176,27 @@ export function Slab({ fill, seed }: { fill: string; seed: string }) {
 
 const IRON: Ground = { bg: INK.iron, ink: INK.chalk };
 const SLABS = { black: [GOLD, CHALK, IRON], gold: [CHALK, IRON, BLACK] };
-/** Three slabs of rock to guess from. */
-export function Lineup({ options, over = "black" }: { over?: keyof typeof SLABS; options: { label: string; pick: () => void }[] }) {
+/** How his guess went, over the answer. */
+export const Verdict = ({ right, guess }: { right: boolean; guess: string }) => (
+  <p className={`${styles.verdict} ${right ? styles.right : ""}`}>{right ? "You called it" : `You guessed ${guess}`}</p>
+);
+
+/** A question, and three slabs of rock to guess from. */
+export function Question({ title, options, over, onPick }: { title: string; options: string[]; over: keyof typeof SLABS; onPick: (label: string) => void }) {
   return (
-    <ul className={`${styles.bands} ${styles.lineup}`}>
-      {options.map(({ label, pick }, i) => (
-        <li key={label} style={on(SLABS[over][i], { "--i": i, background: "none" })}>
-          <Slab fill={SLABS[over][i].bg} seed={label} />
-          <button type="button" onClick={pick} aria-label={label}><Press max={100} height={86}>{label}</Press></button>
-        </li>
-      ))}
-    </ul>
+    <div className={`${styles.card} ${styles.flush}`}>
+      <div className={styles.inset}>
+        <p className={styles.quizTag}><b>Quiz</b>Tap your guess</p>
+        <Press as="h2" max={92} height={260}>{title}</Press>
+      </div>
+      <ul className={`${styles.bands} ${styles.lineup}`}>
+        {options.map((label, i) => (
+          <li key={label} style={on(SLABS[over][i], { "--i": i, background: "none" })}>
+            <Slab fill={SLABS[over][i].bg} seed={label} />
+            <button type="button" onClick={() => onPick(label)} aria-label={label}><i aria-hidden="true">{"ABC"[i]}</i><Press box={282} max={92} height={80}>{label}</Press></button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

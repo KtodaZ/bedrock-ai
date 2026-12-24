@@ -38,7 +38,7 @@ export interface DeckCard {
   /** How far the beat has opened up here. */
   depth: Depth;
   ground: Ground;
-  /** A question is open: the first step forward answers it instead of moving on. */
+  /** A question is open: it waits, and the first step forward shows the answer instead of moving on. */
   ask?: { label: string; skip: () => void };
   render: (still: boolean) => ReactNode;
 }
@@ -46,7 +46,7 @@ export interface DeckCard {
  * A tap-through story. Tap right or swipe left or up to go deeper, tap left or swipe
  * right or down to go back, hold to pause. With reduced motion nothing advances alone.
  */
-export default function Deck({ cards, heading, seed, start, exit }: { cards: DeckCard[]; heading: string; seed: string; start?: string; exit: ReactNode }) {
+export default function Deck({ cards, heading, seed, start, exit, sheet }: { cards: DeckCard[]; heading: string; seed: string; start?: string; exit: ReactNode; /** Open over the story, which waits for it. */ sheet?: ReactNode }) {
   const [at, setAt] = useState(() => ({ index: Math.max(0, cards.findIndex((c) => c.key === start)), from: -1 }));
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -73,7 +73,7 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
   }, [at.index, at.from]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("[role=dialog]")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open],[role=dialog]")) return;
       const control = (e.target as HTMLElement).closest?.("a,button");
       if (e.key === "ArrowRight" || e.key === "ArrowDown") go(1);
       else if (e.key === "ArrowLeft" || e.key === "ArrowUp") go(-1);
@@ -114,7 +114,7 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
 
   const { ground } = card;
   const forward = at.from < at.index;
-  const running = !still && at.index < last;
+  const running = !still && !skip && at.index < last;
   // Both cards stay mounted through a move; the upper one travels.
   const shown = at.from < 0 || still ? [at.index] : [at.from, at.index];
   return (
@@ -122,7 +122,7 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
       <h1 className={styles.quiet}>{heading}</h1>
       <div className={styles.stage} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.preventDefault(); e.stopPropagation(); } }} onContextMenu={(e) => { if (!(e.target as HTMLElement).closest("dialog,[role=dialog]")) e.preventDefault(); }}>
         {shown.map((index) => {
-          const { key, label, ground: g, render } = cards[index];
+          const { key, label, ask, ground: g, render } = cards[index];
           const moving = shown.length > 1 && (forward ? index === at.index : index === at.from);
           return (
             <section
@@ -131,7 +131,7 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
               style={on(g, { zIndex: moving ? 2 : 1 })}
               aria-hidden={index !== at.index}
               aria-roledescription="card"
-              aria-label={`${label}, ${index + 1} of ${cards.length}`}
+              aria-label={`${ask?.label ?? label}, ${index + 1} of ${cards.length}`}
             >
               {moving && (
                 <svg className={styles.lip} viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true">
@@ -152,7 +152,7 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
               <i
                 key={i !== at.index ? "idle" : skip ? "asking" : "now"}
                 className={i === at.index && running ? styles.filling : ""}
-                style={{ transform: i > at.index ? "scaleX(0)" : undefined, animationPlayState: paused || held ? "paused" : "running" } as CSSProperties}
+                style={{ transform: i > at.index || (i === at.index && skip) ? "scaleX(0)" : undefined, animationPlayState: paused || held || sheet ? "paused" : "running" } as CSSProperties}
                 onAnimationEnd={() => go(1)}
               />
             </span>
@@ -160,20 +160,21 @@ export default function Deck({ cards, heading, seed, start, exit }: { cards: Dec
         </div>
         <div className={styles.bar}>
           <span>{card.chapter}</span>
-          <button type="button" data-sound onClick={toggleSound} aria-label={audible ? "Mute" : "Turn sound on"}>
-            <Icon d={`M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z ${audible ? "M15.5 9a4.5 4.5 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12" : "M16 9.5l5 5M21 9.5l-5 5"}`} />
-          </button>
           {running && (
             <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "Play" : "Pause"}>
               <Icon d={paused ? "M8 5v14l10-7z" : "M8 6v12M16 6v12"} />
             </button>
           )}
+          <button type="button" data-sound onClick={toggleSound} aria-label={audible ? "Mute" : "Turn sound on"}>
+            <Icon d={`M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z ${audible ? "M15.5 9a4.5 4.5 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12" : "M16 9.5l5 5M21 9.5l-5 5"}`} />
+          </button>
           {exit}
         </div>
       </div>
       <button type="button" className={`${styles.step} ${styles.back}`} onClick={() => go(-1)} disabled={!at.index} aria-label="Previous card"><Icon d="M15 5l-7 7 7 7" /></button>
       <button type="button" className={`${styles.step} ${styles.next}`} onClick={() => go(1)} disabled={at.index === last} aria-label="Next card"><Icon d="M9 5l7 7-7 7" /></button>
       <p className={styles.quiet} aria-live="polite">{card.ask?.label ?? card.label}</p>
+      {sheet}
     </main>
   );
 }

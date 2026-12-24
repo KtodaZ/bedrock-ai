@@ -188,7 +188,7 @@ const peaks = (values: number[], atLeast: number) => {
     : values.flatMap((v, i) => (v === best ? [i] : []));
 };
 
-function siteCounts(rows: DataRow[]): SiteCount[] {
+export function siteCounts(rows: DataRow[]): SiteCount[] {
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(r.site, (counts.get(r.site) ?? 0) + 1);
   return [...counts]
@@ -366,7 +366,7 @@ const EH_ALIASES: Record<string, string> = {
   "a.l.i.c.e.": "A.L.I.C.E",
   "excite bike": "Excitebike",
 };
-const ehName = (name: string) => EH_ALIASES[normalizeDataName(name)] ?? name.trim();
+export const ehName = (name: string) => EH_ALIASES[normalizeDataName(name)] ?? name.trim();
 
 /**
  * Finds Qs on a man's own FNG row at a workout where another man, not new that day, is

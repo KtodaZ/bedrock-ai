@@ -1,9 +1,9 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { MONTH_NAMES, plural, type WrappedStats } from "../../lib/wrapped";
-import { aoFact, guesses, type RegionCardKey, type RegionStats } from "../../lib/wrappedRegion";
+import { aoFact, type RegionCardKey, type RegionStats } from "../../lib/wrappedRegion";
 import { INK, rockOf } from "./art";
-import { BLACK, CHALK, GOLD, Line, Lineup, Ore, Press, Scene, Shafts, Slab, num, on, type Ground } from "./parts";
+import { BLACK, CHALK, GOLD, Line, Ore, Press, Scene, Shafts, Slab, num, on, type Ground } from "./parts";
 import styles from "./wrapped.module.css";
 
 export const REGION_LABEL: Record<RegionCardKey, string> = {
@@ -24,10 +24,9 @@ export const REGION_GROUNDS: Record<RegionCardKey, Ground> = {
   connected: BLACK,
   yours: BLACK,
 };
-export type Guess = number | null | undefined;
 
 /** Bedrock's year. With `me`, each card also says which part of it was his. */
-export function RegionCard({ card, s, me, guess, onGuess }: { card: RegionCardKey; s: RegionStats; me?: WrappedStats; guess: Guess; onGuess: (n: number) => void }) {
+export function RegionCard({ card, s, me, verdict }: { card: RegionCardKey; s: RegionStats; me?: WrappedStats; verdict: ReactNode }) {
   switch (card) {
     case "bedrock":
       return (
@@ -39,18 +38,11 @@ export function RegionCard({ card, s, me, guess, onGuess }: { card: RegionCardKe
         </div>
       );
     case "total": {
-      const ask = guesses(s.posts);
-      if (guess === undefined)
-        return (
-          <div className={`${styles.card} ${styles.flush}`}>
-            <div className={styles.inset}><Press as="h2" max={92} height={290}>How many times did we post?</Press></div>
-            <Lineup over="gold" options={ask.options.map((n) => ({ label: num(n), pick: () => onGuess(n) }))} />
-          </div>
-        );
       const most = Math.max(...s.months);
       return (
         <div className={styles.card}>
-          <Line big>{guess === ask.right ? "You called it. We posted" : "We posted"}</Line>
+          {verdict}
+          <Line big>We posted</Line>
           <Press as="h2" struck max={200} height={190}>{num(s.posts)}</Press>
           <div className={styles.lines}>
             <Line big>times in {s.year}{me && `, and ${me.posts === 1 ? "one was" : `${num(me.posts)} were`} yours`}</Line>
@@ -118,6 +110,7 @@ export function RegionCard({ card, s, me, guess, onGuess }: { card: RegionCardKe
       const top = pairs.slice(0, 5);
       return (
         <div className={styles.card}>
+          {verdict}
           <Line big>The tunnels all connect</Line>
           <div className={styles.beside}>
             <Press as="h2" struck max={150} height={150} box={205} color={INK.gold}>{num(twoPlus)}</Press>

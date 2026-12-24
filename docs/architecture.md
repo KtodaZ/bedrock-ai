@@ -141,6 +141,10 @@ The run-site vs beatdown section uses AO types supplied by the region in `lib/co
 
 `/wrapped`, `/wrapped/bedrock`, and `/wrapped/[name]` are server-rendered from the same public snapshot as `/api/data` (`lib/wrappedSource.ts`), with no AI, storage, or sheet writes. Everything is fixed to 2026: later rows are ignored, and the story shows the snapshot date. `app/wrapped/Deck.tsx` runs the story (tap, swipe, keys, hold to pause, 7 seconds a card, no autoplay with reduced motion).
 
+Some cards are quizzes first (`lib/wrappedQuiz.ts`): his posts (12 or more), his twin, the top regular at his AO, Bedrock's posts, and the AO pair that shared the most men. A quiz waits for a tap; moving on shows the answer. Tied regulars both count as right. The choices are seeded, so the server and the phone draw the same ones.
+
+“Dig deeper” opens a panel (`app/wrapped/DigDeeper.tsx`) with the rows behind a card from `lib/wrappedDeep.ts`. Its lists must add up to the card's number. The story pauses while it is open. Opening it adds a history entry so the phone's Back closes it.
+
 Personal stats in `lib/wrapped.ts` reuse the profile, milestone, community, and EH helpers, so counts match those pages. A card is left out when there is nothing to show; `wrappedCards` holds the rules. Rank appears only for the top 25 and a percentile only for the top half. Favorite day and best month need 3 posts. CSAUPs and other events count as posts, never as AOs. “First recorded Q” means first in the sheet, which starts in May 2025. A Q marked on a man's own FNG row is ignored when another man is credited as Q at that workout. EH names match as written in Roster, apart from the few clear misspellings in `EH_ALIASES`; that map is for Wrapped only, so standings and the family tree are unchanged. Under-18 and archived men have no Wrapped, and are neither named nor counted on anyone else's card.
 
 The AO chapter (`lib/wrappedAo.ts`) appears only for the man named in the Sites tab's `Q` column, for each active AO listed under him, read live so a handoff in the sheet moves it. Two names in one cell both get it. The tab's phone columns are never read.

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { MONTH_NAMES, plural, shortDay } from "../../lib/wrapped";
 import type { AoCardKey, AoStats } from "../../lib/wrappedAo";
 import { INK } from "./art";
@@ -10,7 +10,7 @@ export const aoLabel = (card: AoCardKey, s: AoStats) =>
   ({ ao: `Your site, ${s.site}`, turnout: `Turnout at ${s.site}`, regulars: `Regulars at ${s.site}` })[card];
 
 /** The extra chapter for the man who runs an AO. */
-export function AoCard({ card, s }: { card: AoCardKey; s: AoStats }) {
+export function AoCard({ card, s, verdict, dig }: { card: AoCardKey; s: AoStats; verdict: ReactNode; dig: ReactNode }) {
   const best = Math.max(...s.months);
   if (card === "ao")
     return (
@@ -36,6 +36,7 @@ export function AoCard({ card, s }: { card: AoCardKey; s: AoStats }) {
           <Line big>Biggest crew: {s.biggest.men} on {shortDay(s.biggest.date)}</Line>
           <Line>Posts by month</Line>
         </div>
+        {dig}
         <Shafts values={s.months} labels={MONTH_NAMES.map((m) => m[0])} names={MONTH_NAMES} best={(i) => s.months[i] === best} ink={INK.black} hit={INK.gold} />
       </div>
     );
@@ -46,6 +47,7 @@ export function AoCard({ card, s }: { card: AoCardKey; s: AoStats }) {
   ];
   return (
     <div className={styles.card}>
+      {verdict}
       <Line big>Your regulars at {s.site}</Line>
       <ol className={styles.roll}>
         {s.regulars.map((man, i) => (

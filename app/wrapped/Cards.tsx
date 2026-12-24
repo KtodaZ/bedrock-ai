@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DAY_NAMES, MONTH_NAMES, plural, shortDay, type CardKey, type WrappedStats } from "../../lib/wrapped";
 import { INK, edge, path, seeded } from "./art";
 import { POSTER, drawPoster, loadPosterFonts, posterArt, posterFacts } from "./poster";
-import { BLACK, CHALK, GOLD, Line, Lineup, Names, Ore, Pit, Press, Scene, Shafts, Strata, artURL, num, ordinal, type Ground } from "./parts";
+import { BLACK, CHALK, GOLD, Line, Names, Ore, Pit, Press, Scene, Shafts, Strata, artURL, num, ordinal, type Ground } from "./parts";
 import styles from "./wrapped.module.css";
 
 /** Neighbouring cards alternate, so every step down is a visible change of rock. */
@@ -22,6 +22,14 @@ export const GROUNDS: Record<CardKey, Ground> = {
   type: GOLD,
   summary: BLACK,
 };
+
+interface CardProps {
+  s: WrappedStats;
+  /** How he did, when this card was a question first. */
+  verdict: ReactNode;
+  /** The "Dig deeper" button, when there is more to show. */
+  dig: ReactNode;
+}
 
 function Open({ s }: { s: WrappedStats }) {
   return (
@@ -56,7 +64,7 @@ function Fng({ s }: { s: WrappedStats }) {
   );
 }
 
-function Posts({ s }: { s: WrappedStats }) {
+function Posts({ s, verdict, dig }: CardProps) {
   const rank = s.rank
     ? `${s.rank.tied ? "Tied for " : ""}${ordinal(s.rank.place)} of ${num(s.regionPax)} PAX`
     : s.topPercent
@@ -64,27 +72,30 @@ function Posts({ s }: { s: WrappedStats }) {
       : `Part of Bedrock’s ${num(s.regionPosts)}`;
   return (
     <div className={styles.card}>
+      {verdict}
       <Line big>You hauled up</Line>
       <Press as="h2" struck max={260} height={260}>{num(s.posts)}</Press>
       <div className={styles.lines}>
         <Line big>{s.posts === 1 ? "post" : "posts"} in {s.year}</Line>
         <Line big>{rank}</Line>
       </div>
+      {dig}
       <Pit seed={s.name + "posts"} fill><Scene art="cart" /></Pit>
     </div>
   );
 }
 
-function Aos({ s }: { s: WrappedStats }) {
+function Aos({ s, dig }: CardProps) {
   const event = !s.aos.visited;
   const homePosts = s.sites.find((x) => x.site === s.home[0])!.posts;
   const aos = s.sites.filter((x) => !s.events.includes(x));
-  const list = aos.slice(0, aos.length > 8 ? 7 : 8);
+  const list = aos.slice(0, aos.length > 6 ? 5 : 6);
   const most = list[0]?.posts ?? 1;
   const rest = [
     aos.length > list.length && `${aos.length - list.length} more AOs`,
     ...s.events.map((x) => `${plural(x.posts, "post")} at ${x.site || "an unnamed site"}`),
   ].filter(Boolean).join(", plus ");
+  const layers = [...new Set(["Divento", ...s.home, "Hilltop"])];
   const label = event
     ? "You showed up for"
     : s.posts === 1 ? "You posted at" : s.home.length > 1 ? "Your gold veins" : "Your gold vein";
@@ -98,6 +109,7 @@ function Aos({ s }: { s: WrappedStats }) {
           {!event && s.sites.length > 1 && `, ${s.aos.visited} of ${s.aos.active} AOs worked`}
         </Line>
       </div>
+      {dig}
       {s.sites.length > 1 && <ul className={styles.aoList}>
         {list.map((x, i) => (
           <li key={x.site} style={{ "--i": i } as CSSProperties}>
@@ -108,7 +120,7 @@ function Aos({ s }: { s: WrappedStats }) {
         ))}
         {rest && <li className={styles.rest} style={{ "--i": list.length } as CSSProperties}>{rest}</li>}
       </ul>}
-      {list.length < 4 && <Strata sites={["Divento", ...s.home, "Hilltop"]} weights={[1.4, ...s.home.map(() => 1), 0.8]} gold={s.home} height={250} seed={s.name + "ao"} />}
+      {list.length < 4 && <Strata sites={layers} weights={layers.map((x) => (s.home.includes(x) ? 1.2 : 1))} gold={s.home} height={250} seed={s.name + "ao"} />}
     </div>
   );
 }
@@ -139,8 +151,10 @@ function Weeks({ s }: { s: WrappedStats }) {
   const start = s.streak ? weeks.findIndex((w) => w.week === s.streak!.from) : -1;
   const inRun = (i: number) => !!s.streak && i >= start && i < start + s.streak.weeks;
   const most = Math.max(...weeks.map((w) => w.posts), 1);
+  // The month at the top: January, unless the weeks start with his first post.
+  const top = weeks === s.weeks ? `${s.year}-01-01` : s.opened.date;
   const monthAt = new Map(MONTH_NAMES.map((m, i) => [
-    weeks.findIndex((w, j) => (j ? w.week : s.opened.date.slice(0, 7) + "-01") >= `${s.year}-${String(i + 1).padStart(2, "0")}-01`),
+    weeks.findIndex((w, j) => (j ? w.week : top) >= `${s.year}-${String(i + 1).padStart(2, "0")}-01`),
     m.slice(0, 3),
   ]));
   const monthName = months.map((m) => MONTH_NAMES[m]).join(" & ");
@@ -180,7 +194,7 @@ function Weeks({ s }: { s: WrappedStats }) {
   );
 }
 
-function Q({ s }: { s: WrappedStats }) {
+function Q({ s, dig }: CardProps) {
   const q = s.q!;
   return (
     <div className={styles.card}>
@@ -196,6 +210,7 @@ function Q({ s }: { s: WrappedStats }) {
           : q.topSite && <Line big>{q.count === 1 ? "At" : "Most at"} {q.topSite}</Line>}
         {q.menLed > 0 && <Line big>{plural(q.menLed, "man", "men")} followed your lead</Line>}
       </div>
+      {dig}
       {q.menLed > 0 && <Ore count={q.menLed} fill={INK.black} cut={INK.gold} />}
     </div>
   );
@@ -234,9 +249,9 @@ function Milestones({ s }: { s: WrappedStats }) {
   );
 }
 
-function Eh({ s }: { s: WrappedStats }) {
+function Eh({ s, dig }: CardProps) {
   const { count, men } = s.eh!;
-  const shown = men.slice(0, 8);
+  const shown = men.slice(0, 6);
   const more = count - shown.length;
   return (
     <div className={styles.card}>
@@ -246,6 +261,7 @@ function Eh({ s }: { s: WrappedStats }) {
         <Line big>{count === 1 ? "new pick" : "new picks"}</Line>
       </div>
       <div className={styles.lines}><Line>{count === 1 ? "The man" : "Men"} you EH’d{more > 0 && `, ${shown.length} of ${count} shown`}</Line></div>
+      {dig}
       <ul className={styles.roll}>
         {shown.map((man, i) => (
           <li key={man.name} style={{ "--i": i } as CSSProperties}>
@@ -259,7 +275,7 @@ function Eh({ s }: { s: WrappedStats }) {
   );
 }
 
-function Crew({ s, guess, onGuess }: { s: WrappedStats; guess: string | null | undefined; onGuess: (name: string) => void }) {
+function Crew({ s, verdict, dig }: CardProps) {
   if (!s.buddies)
     return (
       <div className={styles.card}>
@@ -268,28 +284,21 @@ function Crew({ s, guess, onGuess }: { s: WrappedStats; guess: string | null | u
           <Press as="h2" struck max={200} height={200} box={230} color={INK.gold}>{num(s.crew)}</Press>
           <Line big>{s.crew === 1 ? "other man" : "other men"}</Line>
         </div>
+        {dig}
         <Scene art="crew" wide />
-      </div>
-    );
-  if (s.lineup && guess === undefined)
-    return (
-      <div className={`${styles.card} ${styles.flush}`}>
-        <div className={styles.inset}>
-          <Press as="h2" max={104} height={260}>Who dug beside you?</Press>
-          <div className={styles.lines}><Line big>Pick the man you posted with most</Line></div>
-        </div>
-        <Lineup options={s.lineup.map((name) => ({ label: name, pick: () => onGuess(name) }))} />
       </div>
     );
   const { names, posts } = s.buddies;
   return (
     <div className={styles.card}>
-      <Line big>{guess && names.includes(guess) ? "You called it. Your twin" : names.length > 1 ? "Your twins" : "Your twin"}</Line>
+      {verdict}
+      <Line big>{names.length > 1 ? "Your twins" : "Your twin"}</Line>
       <Names names={names} max={130} height={names.length > 2 ? 230 : 200} color={INK.gold} />
       <div className={styles.lines}>
         <Line big>{plural(posts, "post")} side by side{names.length > 1 ? ` with ${names.length === 2 ? "both" : "each"}` : ""}</Line>
         <Line>{plural(s.crew, "man", "men")} posted with you in {s.year}</Line>
       </div>
+      {dig}
       <Scene art="pair" wide whole />
     </div>
   );
@@ -405,18 +414,19 @@ function Summary({ s, still }: { s: WrappedStats; still: boolean }) {
   );
 }
 
-export function Card({ card, s, still, guess, onGuess }: { card: CardKey; s: WrappedStats; still: boolean; guess: string | null | undefined; onGuess: (name: string) => void }) {
+export function Card({ card, still, ...more }: CardProps & { card: CardKey; still: boolean }) {
+  const { s } = more;
   switch (card) {
     case "open": return <Open s={s} />;
     case "fng": return <Fng s={s} />;
-    case "posts": return <Posts s={s} />;
-    case "aos": return <Aos s={s} />;
+    case "posts": return <Posts {...more} />;
+    case "aos": return <Aos {...more} />;
     case "days": return <Days s={s} />;
     case "weeks": return <Weeks s={s} />;
-    case "q": return <Q s={s} />;
+    case "q": return <Q {...more} />;
     case "milestones": return <Milestones s={s} />;
-    case "eh": return <Eh s={s} />;
-    case "crew": return <Crew s={s} guess={guess} onGuess={onGuess} />;
+    case "eh": return <Eh {...more} />;
+    case "crew": return <Crew {...more} />;
     case "type": return <Type s={s} />;
     case "summary": return <Summary s={s} still={still} />;
   }

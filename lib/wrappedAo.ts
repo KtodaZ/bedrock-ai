@@ -23,6 +23,8 @@ export interface AoStats {
   men: number;
   average: number;
   biggest: { date: string; men: number };
+  /** The five biggest workouts, and who led them. */
+  top: { date: string; men: number; qs: string[] }[];
   /** Posts by month, January first. */
   months: number[];
   /** Men whose first F3 post was here. */
@@ -75,6 +77,14 @@ export function buildAos(source: ExplorerData, name: string): AoStats[] {
       men: posts.size,
       average: Math.round(at.length / turnout.size),
       biggest: { date, men: crowd.size },
+      top: [...turnout]
+        .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]))
+        .slice(0, 5)
+        .map(([day, men]) => ({
+          date: day,
+          men: men.size,
+          qs: [...new Set(at.filter((r) => r.date === day && r.q && !quirk(r)).map((r) => r.pax.trim()))],
+        })),
       months: Array.from({ length: 12 }, (_, i) => at.filter((r) => Number(r.date.slice(5, 7)) === i + 1).length),
       firstPosts: fngs.filter((f) => f.site === ao.name).length,
       qs: new Set(at.filter((r) => r.q && !quirk(r)).map(who)).size,

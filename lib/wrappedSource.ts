@@ -2,6 +2,7 @@ import { loadExplorerData } from "./dataExplorerSource";
 import { computeChallenge } from "./ehChallenge";
 import { fetchAttendance, fetchEhAttributions, fetchResurrectionAttributions } from "./sheet";
 import { WRAPPED_YEAR, buildWrapped, wrappedNames } from "./wrapped";
+import { buildDeep } from "./wrappedDeep";
 import { buildAos } from "./wrappedAo";
 import { buildRegion } from "./wrappedRegion";
 
@@ -17,9 +18,10 @@ export async function loadWrapped(name: string) {
     fetchResurrectionAttributions(),
   ]);
   const rows = attendance.filter((r) => r.date <= `${WRAPPED_YEAR}-12-31`);
-  const stats = buildWrapped(data, computeChallenge(rows, ehLog, "year", resurrections), name);
+  const challenge = computeChallenge(rows, ehLog, "year", resurrections);
+  const stats = buildWrapped(data, challenge, name);
   const region = buildRegion(data);
-  return stats && region ? { stats, region, aos: buildAos(data, stats.name) } : null;
+  return stats && region ? { stats, deep: buildDeep(data, challenge, stats), region, aos: buildAos(data, stats.name) } : null;
 }
 export async function loadWrappedNames() {
   return wrappedNames(await loadExplorerData());

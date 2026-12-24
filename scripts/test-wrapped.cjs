@@ -32,8 +32,14 @@ function build(name, rows, roster = [], extra = {}) {
   const bedrock = new Set(people.filter(p => p.region === 'Bedrock').map(p => p.name.toLowerCase()));
   const attendance = all.filter(r => r.date <= '2026-12-31').map(r => ({ pax: r.pax, site: r.site, date: r.date, post: r.post, fng: r.fng && bedrock.has(r.pax.toLowerCase()) }));
   const challenge = computeChallenge(attendance, people.filter(p => p.ehBy).map(p => ({ pax: p.name, ehBy: p.ehBy })), 'year');
-  return W.buildWrapped(data, challenge, name);
+  return extra.deep ? extra.deep(data, challenge) : W.buildWrapped(data, challenge, name);
 }
+const Quiz = load('lib/wrappedQuiz');
+const { buildDeep } = load('lib/wrappedDeep');
+const dig = (name, rows, roster) => build(name, rows, roster, { deep: (data, challenge) => {
+  const stats = W.buildWrapped(data, challenge, name);
+  return { stats, deep: buildDeep(data, challenge, stats) };
+} });
 const daily = (pax, from, count, step = 1, extra = {}) => Array.from({ length: count }, (_, i) => row(pax, addDataDays(from, i * step), extra));
 
 test('One post: a full, friendly story with no invented favourites, streaks or zeros', () => {
@@ -265,11 +271,55 @@ test('Region story needs 2026 data and stops at Dec 31', () => {
 });
 
 test('The post guess offers three different answers, one of them right', () => {
-  for (const n of [5541, 120, 1]) {
-    const g = R.guesses(n);
+  const places = new Set();
+  for (const posts of [5541, 120, 1]) for (const seed of ['Alex', 'Bo', 'Cy', 'Dee', 'Eli', 'Fox', 'bedrock']) {
+    const g = Quiz.totalQuiz({ posts }, seed);
     assert.equal(new Set(g.options).size, 3);
-    assert.ok(g.options.includes(g.right));
+    assert.ok(g.options.includes(g.right[0]));
+    assert.deepEqual(g, Quiz.totalQuiz({ posts }, seed)); // same on the server and the phone
+    places.add(g.options.indexOf(g.right[0]));
   }
+  assert.equal(places.size, 3); // never always the biggest
+});
+
+test('Every question offers three different answers with the right one among them', () => {
+  const places = new Set();
+  for (let posts = 12; posts < 320; posts++) {
+    const g = Quiz.postsQuiz({ posts, name: 'Man ' + posts });
+    assert.equal(new Set(g.options).size, 3, String(posts));
+    assert.deepEqual(g.right, [String(posts)]);
+    places.add(g.options.indexOf(g.right[0]));
+  }
+  assert.equal(places.size, 3);
+  assert.equal(Quiz.postsQuiz({ posts: 11, name: 'Alex' }), null);
+  const men = (...n) => ({ regulars: n.map((posts, i) => ({ name: ['Zed', 'Bo', 'Cy'][i], posts })) });
+  assert.deepEqual(Quiz.regularQuiz(men(9, 8, 7)), { options: ['Bo', 'Cy', 'Zed'], right: ['Zed'] });
+  assert.deepEqual(Quiz.regularQuiz(men(9, 9, 7)).right, ['Zed', 'Bo']); // tied, so either
+  assert.equal(Quiz.regularQuiz(men(9, 9, 9)), null);
+  assert.equal(Quiz.regularQuiz(men(9, 8)), null);
+  const pairs = (...n) => ({ connected: { pairs: n.map((men, i) => ({ a: 'S' + i, b: 'T' + i, men })) } });
+  assert.deepEqual(Quiz.pairQuiz(pairs(9, 8, 7, 6)), { options: ['S0 & T0', 'S1 & T1', 'S2 & T2'], right: ['S0 & T0'] });
+  assert.equal(Quiz.pairQuiz(pairs(9, 9, 7)), null);
+});
+
+test('Dig deeper lists add up to the cards, and name no hidden man', () => {
+  const rows = [
+    ...daily('Alex', '2026-01-01', 8), row('Alex', '2025-08-01'), row('Bo', '2025-08-01'), ...daily('Bo', '2026-01-01', 3),
+    row('Alex', '2026-05-01', { q: true, site: 'Hilltop' }), row('New One', '2026-05-01', { site: 'Hilltop', fng: true }), row('Kid (<18)', '2026-05-01', { site: 'Hilltop' }),
+    row('Alex', '2026-06-01', { q: true }), row('New Two', '2026-06-01', { fng: true }), row('Alex', '2026-07-01', { site: 'CSAUP' }), row('Alex', '2026-07-02', { post: false, qs: true }),
+  ];
+  const { stats, deep } = dig('Alex', rows, [person('Alex'), person('Bo'), person('New One', 'Alex'), person('New Two', 'New One'), person('Kid (<18)', 'New One')]);
+  assert.equal(deep.log.length, stats.posts);
+  assert.equal(deep.log[0].date, '2026-07-01');
+  assert.equal(deep.log[0].men, undefined); // too many posts to name everyone
+  assert.equal(deep.qs.length, stats.q.count);
+  assert.deepEqual(deep.qs[1], { date: '2026-05-01', site: 'Hilltop', men: 2, fngs: 1 });
+  assert.deepEqual(deep.aos.map(a => [a.site, a.posts, a.first, !!a.event]), [['Divento', 9, '2025-08-01', false], ['Hilltop', 1, '2026-05-01', false], ['CSAUP', 1, '2026-07-01', true]]);
+  assert.deepEqual(deep.mates[0], { name: 'Bo', posts: 3, first: { date: '2025-08-01', site: 'Divento' }, sites: [{ site: 'Divento', posts: 3 }] });
+  assert.deepEqual(deep.eh, [{ name: 'New One', posts: 1, since: '2026-05-01', brought: ['New Two'] }]);
+  assert.doesNotMatch(JSON.stringify(deep), /Kid/);
+  const few = dig('New One', rows, [person('New One')]).deep;
+  assert.deepEqual(few.log, [{ date: '2026-05-01', site: 'Hilltop', men: ['Alex'] }]);
 });
 
 test('Clear EH misspellings reach the right man, both ways; unsure ones stay as written', () => {
@@ -296,6 +346,7 @@ test('Only the man in the Q column gets the site section, and only for active AO
   assert.equal(more.length, 0);
   assert.deepEqual([ao.site, ao.posts, ao.workouts, ao.men, ao.average, ao.his, ao.firstPosts, ao.qs, ao.firstQs], ['Divento', 4, 2, 3, 2, 1, 1, 2, 2]);
   assert.deepEqual(ao.regulars, [{ name: 'Bo', posts: 2 }, { name: 'Newt', posts: 1 }]);
+  assert.deepEqual(ao.top, [{ date: '2026-01-05', men: 2, qs: ['Alex'] }, { date: '2026-01-12', men: 2, qs: ['Bo'] }]);
   assert.doesNotMatch(JSON.stringify(ao), /Kid/);
   assert.deepEqual(aos('Bo', rows, 'Alex'), []);
   assert.deepEqual(aos('Alex', rows, undefined), []);

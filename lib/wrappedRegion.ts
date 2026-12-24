@@ -167,9 +167,3 @@ export function regionCards(s: RegionStats, own = false): RegionCardKey[] {
   ];
   return show.flatMap(([key, on]) => (on ? [key] : []));
 }
-
-/** Three round post counts to pick from, low to high. The right one is last. */
-export function guesses(answer: number): { options: number[]; right: number } {
-  const right = Math.max(500, Math.round(answer / 500) * 500);
-  return { options: [right * 0.4, right * 0.7, right].map((n) => Math.round(n / 100) * 100), right };
-}
