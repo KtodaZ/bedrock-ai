@@ -250,13 +250,12 @@ test('First-timers need a 2026 FNG row on a Bedrock Roster name; each group hold
     [person('One'), person('Two'), person('Ten'), person('Visitor', null, 'Junction'), person('Old')],
   );
   assert.deepEqual(s.fngs, { count: 3, back: 2, five: 1, ten: 1 });
-  assert.equal(s.aos.find(a => a.site === 'Divento').firstPosts, 3);
 });
 
-test('Leaders and AO facts', () => {
+test('Leaders and AO counts', () => {
   const s = region([row('Alex', '2025-08-01', { q: true }), row('Alex', '2026-02-01', { q: true }), row('Bo', '2026-02-01', { q: true, site: 'Hilltop' }), row('Alex', '2026-02-02', { site: 'Hilltop' }), row('Cy', '2026-02-02', { site: 'Hilltop' }), row('Cy', '2026-02-03', { site: 'CSAUP' })]);
   assert.deepEqual(s.leaders, { count: 2, first: 1 });
-  assert.deepEqual(s.aos.map(a => [a.site, a.posts, a.isNew, R.aoFact(a)]), [['Hilltop', 3, true, '1 different Q'], ['Divento', 1, false, '1 different man']]);
+  assert.deepEqual(s.aos.map(a => [a.site, a.posts, a.men]), [['Hilltop', 3, 3], ['Divento', 1, 1]]);
   assert.ok(!R.regionCards(s).includes('fngs'));
   assert.ok(R.regionCards(s).includes('yours'));
   assert.ok(!R.regionCards(s, true).includes('yours')); // a man already in his own story
@@ -273,9 +272,9 @@ test('The post guess offers three different answers, one of them right', () => {
   for (const posts of [5541, 120, 1]) for (const seed of ['Alex', 'Bo', 'Cy', 'Dee', 'Eli', 'Fox', 'bedrock']) {
     const g = Quiz.totalQuiz({ posts }, seed);
     assert.equal(new Set(g.options).size, 3);
-    assert.ok(g.options.includes(g.right[0]));
+    assert.ok(g.options.includes(g.right));
     assert.deepEqual(g, Quiz.totalQuiz({ posts }, seed)); // same on the server and the phone
-    places.add(g.options.indexOf(g.right[0]));
+    places.add(g.options.indexOf(g.right));
   }
   assert.equal(places.size, 3); // never always the biggest
 });
@@ -285,15 +284,14 @@ test('Every question offers three different answers with the right one among the
   for (let posts = 12; posts < 320; posts++) {
     const g = Quiz.postsQuiz({ posts, name: 'Man ' + posts });
     assert.equal(new Set(g.options).size, 3, String(posts));
-    assert.deepEqual(g.right, [String(posts)]);
-    places.add(g.options.indexOf(g.right[0]));
+    assert.equal(g.right, String(posts));
+    places.add(g.options.indexOf(g.right));
   }
   assert.equal(places.size, 3);
   assert.equal(Quiz.postsQuiz({ posts: 11, name: 'Alex' }), null);
   const men = (...n) => ({ regulars: n.map((posts, i) => ({ name: ['Zed', 'Bo', 'Cy'][i], posts })) });
-  assert.deepEqual(Quiz.regularQuiz(men(9, 8, 7)), { options: ['Bo', 'Cy', 'Zed'], right: ['Zed'] });
-  assert.deepEqual(Quiz.regularQuiz(men(9, 9, 7)).right, ['Zed', 'Bo']); // tied, so either
-  assert.equal(Quiz.regularQuiz(men(9, 9, 9)), null);
+  assert.deepEqual(Quiz.regularQuiz(men(9, 8, 7)), { options: ['Bo', 'Cy', 'Zed'], right: 'Zed' });
+  assert.equal(Quiz.regularQuiz(men(9, 9, 7)), null); // no clear first
   assert.equal(Quiz.regularQuiz(men(9, 8)), null);
 });
 
@@ -326,10 +324,9 @@ test('Clear EH misspellings reach the right man, both ways; unsure ones stay as 
   assert.equal(build('New Two', rows, roster).fng.ehBy, 'Glass 2.0');
 });
 
-test('Region leaders and AO Q counts skip a day-one Q when another man is credited', () => {
+test('Region leaders skip a day-one Q when another man is credited', () => {
   const s = region([row('Newt', '2026-10-29', { fng: true, q: true }), row('Vet', '2026-10-29', { q: true }), row('Solo', '2026-10-30', { fng: true, q: true })]);
   assert.deepEqual(s.leaders, { count: 2, first: 2 });
-  assert.equal(s.aos[0].qs, 2);
 });
 
 const A = load('lib/wrappedAo');

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { DAY_NAMES, MONTH_NAMES, plural, shortDay, type CardKey, type WrappedStats } from "../../lib/wrapped";
+import { DAY_NAMES, MONTH_NAMES, monthYear, plural, shortDay, type CardKey, type WrappedStats } from "../../lib/wrapped";
 import { INK, edge, path, seeded } from "./art";
 import { POSTER, drawPoster, loadPosterFonts, posterArt, posterFacts } from "./poster";
 import { BLACK, CHALK, GOLD, Line, Names, Ore, Pit, Press, Scene, Shafts, Strata, artURL, num, ordinal, type Ground } from "./parts";
@@ -145,14 +145,16 @@ function Weeks({ s }: { s: WrappedStats }) {
   // A handful of posts is shown over the months they fell in, not against a year of gaps.
   const used = s.months.flatMap((n, i) => (n ? [i] : []));
   const monthOf = (week: string) => (week.startsWith(String(s.year)) ? Number(week.slice(5, 7)) - 1 : 0);
-  const weeks = s.posts < 12
+  const all = s.posts < 12
     ? since.filter((w) => w.posts || (monthOf(w.week) >= used[0] && monthOf(w.week) <= used.at(-1)!))
     : since;
+  // This week is not over, so it only shows once he has posted in it.
+  const weeks = all.at(-1)?.posts ? all : all.slice(0, -1);
   const start = s.streak ? weeks.findIndex((w) => w.week === s.streak!.from) : -1;
   const inRun = (i: number) => !!s.streak && i >= start && i < start + s.streak.weeks;
   const most = Math.max(...weeks.map((w) => w.posts), 1);
   // The month at the top: January, unless the weeks start with his first post.
-  const top = weeks === s.weeks ? `${s.year}-01-01` : s.opened.date;
+  const top = all === s.weeks ? `${s.year}-01-01` : s.opened.date;
   const monthAt = new Map(MONTH_NAMES.map((m, i) => [
     weeks.findIndex((w, j) => (j ? w.week : top) >= `${s.year}-${String(i + 1).padStart(2, "0")}-01`),
     m.slice(0, 3),
@@ -182,6 +184,7 @@ function Weeks({ s }: { s: WrappedStats }) {
           <div className={styles.lines}><Line big>{plural(monthPosts, "post")}{months.length > 1 ? " each" : ""}</Line></div>
         </>
       )}
+      <p className={`${styles.line} ${styles.caption}`}>Up to {plural(most, "post")} a week. Gold is your {s.streak ? "streak" : months.length > 1 ? "best months" : "best month"}.</p>
       <div className={`${styles.chart} ${styles.weeks} ${styles.dig}`} role="img" aria-label={`Posts by week, ${plural(s.weeks.filter((w) => w.posts).length, "week")} with a post`}>
         {weeks.map((w, i) => (
           <div key={w.week}>
@@ -205,12 +208,13 @@ function Q({ s, dig }: CardProps) {
       </div>
       <div className={styles.lines}>
         {q.first
-          ? <Line big>First recorded Q: {shortDay(q.first.date)}{q.first.site && `, ${q.first.site}`}</Line>
-          : q.reached ? <Line big>{ordinal(q.reached.target)} recorded Q: {shortDay(q.reached.date)}</Line>
+          ? <Line big>First Q on record: {shortDay(q.first.date)}{q.first.site && `, ${q.first.site}`}</Line>
+          : q.reached ? <Line big>{ordinal(q.reached.target)} Q since {monthYear(s.since)}: {shortDay(q.reached.date)}</Line>
           : q.topSite && <Line big>{q.count === 1 ? "At" : "Most at"} {q.topSite}</Line>}
         {q.menLed > 0 && <Line big>{plural(q.menLed, "man", "men")} followed your lead</Line>}
       </div>
       {dig}
+      {q.menLed > 0 && <p className={`${styles.line} ${styles.caption}`}>One rock for each man</p>}
       {q.menLed > 0 && <Ore count={q.menLed} fill={INK.black} cut={INK.gold} />}
     </div>
   );
@@ -223,12 +227,12 @@ function Milestones({ s }: { s: WrappedStats }) {
   const deep = (s.recordedPosts / top) * 400;
   const floor = edge(seeded(s.name + "m"), 96, deep, 10, 20);
   const reached = new Map(s.milestones.map((m) => [m.target, m.date]));
-  const ticks = [...new Set([...Array.from({ length: Math.floor(top / 100) }, (_, i) => (i + 1) * 100), ...reached.keys(), top])];
+  const ticks = [...new Set([...reached.keys(), top])];
   return (
     <div className={styles.card}>
       <Line big>You dug down to</Line>
       <Press as="h2" struck max={170} height={170}>{num(last.target)}</Press>
-      <div className={styles.lines}><Line big>recorded posts on {shortDay(last.date)}</Line></div>
+      <div className={styles.lines}><Line big>posts since {monthYear(s.since)}</Line><Line>Reached {shortDay(last.date)}</Line></div>
       <div className={`${styles.chart} ${styles.gauge}`} role="img" aria-label={`${plural(s.recordedPosts, "post")} recorded, ${top - s.recordedPosts} to go until ${top}`}>
         <svg viewBox="0 0 96 400" preserveAspectRatio="none" aria-hidden="true">
           <path className={styles.bore} d={path([[0, 0], [96, 0], ...floor.reverse()])} fill={INK.black} style={{ "--i": 0 } as CSSProperties} />
@@ -237,10 +241,9 @@ function Milestones({ s }: { s: WrappedStats }) {
         </svg>
         {ticks.map((n) => {
           const date = reached.get(n);
-          const named = !!date || n === top;
           return (
-            <p key={n} className={named ? styles.named : ""} style={{ top: `${(n / top) * 100}%` }}>
-              {named && <><b>{num(n)}</b> {date ? shortDay(date) : `${top - s.recordedPosts} to go`}</>}
+            <p key={n} style={{ top: `${(n / top) * 100}%` }}>
+              <b>{num(n)}</b> {date ? shortDay(date) : `${top - s.recordedPosts} to go`}
             </p>
           );
         })}

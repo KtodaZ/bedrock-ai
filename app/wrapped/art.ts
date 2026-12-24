@@ -10,6 +10,7 @@ export const INK = {
   gold: "#F5B82E",
   iron: "#3A342C",
   dust: "#B8B1A2",
+  slate: "#756B5D",
 } as const;
 
 export type Pattern = "dots" | "dash" | "brick" | "hatch" | "wave" | "cross";

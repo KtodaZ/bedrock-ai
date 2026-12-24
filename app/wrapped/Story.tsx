@@ -54,7 +54,7 @@ export default function Story({ stats, deep, aos = [], region, start }: { stats?
         ask: { label: `Quiz: ${ask.title} ${quiz.options.join(", ")}`, skip: () => answer(null) },
         render: () => <Question title={ask.title} options={quiz.options} over={ground === GOLD ? "gold" : "black"} onPick={answer} />,
       };
-    const verdict = pick && quiz && <Verdict right={quiz.right.includes(pick)} guess={pick} />;
+    const verdict = pick && quiz && <Verdict right={pick === quiz.right} guess={pick} />;
     const dig = panel && <DigButton onClick={() => { history.pushState(null, ""); setOpen(panel); }} />;
     return { ...base, render: (still) => render(still, verdict, dig) };
   };

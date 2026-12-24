@@ -4,10 +4,10 @@ import type { WrappedStats } from "./wrapped";
 import type { AoStats } from "./wrappedAo";
 import type { RegionStats } from "./wrappedRegion";
 
-/** `right` holds the options that count as right: two when men are tied. */
+/** `right` as he will see it among `options`. */
 export interface Quiz {
   options: string[];
-  right: string[];
+  right: string;
 }
 const num = (n: number) => n.toLocaleString("en-US");
 /** Below this a man's total is no fun to guess, and might sting. */
@@ -22,7 +22,7 @@ function amounts(right: number, seed: string, step: number, round: number): Quiz
     const near = right + (i - place) * step * (0.85 + rand() * 0.3);
     return Math.max(round, Math.round(near / round) * round);
   });
-  return { options: options.map(num), right: [num(right)] };
+  return { options: options.map(num), right: num(right) };
 }
 
 export const postsQuiz = (s: WrappedStats): Quiz | null =>
@@ -35,10 +35,10 @@ export function totalQuiz(s: RegionStats, seed: string): Quiz {
 }
 
 export const twinQuiz = (s: WrappedStats): Quiz | null =>
-  s.lineup && s.buddies ? { options: s.lineup, right: [s.buddies.names[0]] } : null;
+  s.lineup && s.buddies ? { options: s.lineup, right: s.buddies.names[0] } : null;
 
-/** Not when all three are tied. */
+/** Only when one man is clearly first. */
 export const regularQuiz = (s: AoStats): Quiz | null =>
-  s.regulars.length === 3 && s.regulars[0].posts > s.regulars[2].posts
-    ? { options: s.regulars.map((r) => r.name).sort((a, b) => a.localeCompare(b)), right: s.regulars.filter((r) => r.posts === s.regulars[0].posts).map((r) => r.name) }
+  s.regulars.length === 3 && s.regulars[0].posts > s.regulars[1].posts
+    ? { options: s.regulars.map((r) => r.name).sort((a, b) => a.localeCompare(b)), right: s.regulars[0].name }
     : null;

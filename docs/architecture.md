@@ -141,7 +141,7 @@ The run-site vs beatdown section uses AO types supplied by the region in `lib/co
 
 `/wrapped`, `/wrapped/bedrock`, and `/wrapped/[name]` are server-rendered from the same public snapshot as `/api/data` (`lib/wrappedSource.ts`), with no AI, storage, or sheet writes. Everything is fixed to 2026: later rows are ignored, and the story shows the snapshot date. `app/wrapped/Deck.tsx` runs the story (tap, swipe, keys, hold to pause, 7 seconds a card, no autoplay with reduced motion).
 
-Some cards are quizzes first (`lib/wrappedQuiz.ts`): his posts (12 or more), his twin, the top regular at his AO, and Bedrock's posts. A quiz waits for a tap; moving on shows the answer. Tied regulars both count as right. The choices are seeded, so the server and the phone draw the same ones.
+Some cards are quizzes first (`lib/wrappedQuiz.ts`): his posts (12 or more), his twin, the top regular at his AO, and Bedrock's posts. A quiz waits for a tap; moving on shows the answer. There is no regulars quiz when two men are tied. The choices are seeded, so the server and the phone draw the same ones.
 
 “Dig deeper” opens a panel (`app/wrapped/DigDeeper.tsx`) with the rows behind a card from `lib/wrappedDeep.ts`. Its lists must add up to the card's number. The story pauses while it is open. Opening it adds a history entry so the phone's Back closes it.
 
@@ -149,7 +149,7 @@ Personal stats in `lib/wrapped.ts` reuse the profile, milestone, community, and 
 
 The AO chapter (`lib/wrappedAo.ts`) appears only for the man named in the Sites tab's `Q` column, for each active AO listed under him, read live so a handoff in the sheet moves it. Two names in one cell both get it. The tab's phone columns are never read.
 
-Region stats in `lib/wrappedRegion.ts` are computed from the same rows and carry no names or rankings of men. The kind of fact shown for each AO is chosen in `FACTS`; its number is computed. Leader, first-Q, and per-AO Q counts skip the same FNG-row Qs as the personal stories (`dayOneQuirk`). In a man's story the same cards also say which part was his.
+Region stats in `lib/wrappedRegion.ts` are computed from the same rows and carry no names or rankings of men. Every AO shows the same two numbers, posts and men, so they can be compared. Leader, first-Q, and per-AO Q counts skip the same FNG-row Qs as the personal stories (`dayOneQuirk`). In a man's story the same cards also say which part was his.
 
 Sound lives in `app/wrapped/sound.ts`, one player that outlives page changes. It starts on the "Dig in" tap, or on the first tap in a story opened from a link; the speaker button's choice is kept in this browser. The beat (`public/wrapped/audio/beat.mp3`) opens up by chapter through each card's `depth`. The pick strike and the cart are computed in `lib/wrappedSound.ts`; the strike's delay must match the `swing` animation. With reduced motion only the beat plays.
 

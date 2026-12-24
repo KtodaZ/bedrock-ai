@@ -239,6 +239,9 @@ function comeback(dates: string[]) {
   return null;
 }
 
+/** "May 2025" */
+export const monthYear = (date: string) => `${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+
 type TypeInput = Omit<WrappedStats, "type"> & {
   place: number;
   region: string;
@@ -342,8 +345,8 @@ export function paxType(s: TypeInput): PaxType {
   if (s.recordedPosts > s.posts)
     return make(
       "friend",
-      "The Old Friend",
-      `With Bedrock since ${MONTH_NAMES[Number(s.since.slice(5, 7)) - 1]} ${s.since.slice(0, 4)}.`,
+      "The Strong Link",
+      `With Bedrock since ${monthYear(s.since)}.`,
     );
   return make(
     "firstlayer",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MONTH_NAMES, plural, type WrappedStats } from "../../lib/wrapped";
-import { aoFact, type RegionCardKey, type RegionStats } from "../../lib/wrappedRegion";
+import type { RegionCardKey, RegionStats } from "../../lib/wrappedRegion";
 import { INK, rockOf } from "./art";
 import { BLACK, CHALK, GOLD, Line, Ore, Press, Scene, Shafts, Slab, num, on, type Ground } from "./parts";
 import styles from "./wrapped.module.css";
@@ -52,7 +52,7 @@ export function RegionCard({ card, s, me, verdict }: { card: RegionCardKey; s: R
     }
     case "fngs": {
       const { count, back, five, ten } = s.fngs;
-      const steps: [number, string, string][] = [[ten, "made it to ten posts", INK.gold], [five - ten, "made it to five", INK.chalk], [back - five, "came back", INK.dust], [count - back, "still owe us a second", INK.iron]];
+      const steps: [number, string, string][] = [[ten, "hit 10 or more posts", INK.gold], [five - ten, "hit 5 to 9", INK.chalk], [back - five, "hit 2 to 4", INK.dust], [count - back, "posted once", INK.slate]];
       const mine = me?.fng ? "You were one of them" : me?.eh ? `You brought ${num(me.eh.count)} of them` : "";
       return (
         <div className={styles.card}>
@@ -62,7 +62,7 @@ export function RegionCard({ card, s, me, verdict }: { card: RegionCardKey; s: R
           <ul className={styles.key}>
             {steps.filter(([n]) => n > 0).map(([n, what, fill]) => <li key={what}><i style={{ background: fill }} /><b>{num(n)}</b> {what}</li>)}
           </ul>
-          <Ore count={count} fill={(i) => (i < ten ? INK.gold : i < five ? INK.chalk : i < back ? INK.dust : INK.iron)} cut={INK.black} />
+          <Ore count={count} fill={(i) => (i < ten ? INK.gold : i < five ? INK.chalk : i < back ? INK.dust : INK.slate)} cut={INK.black} />
         </div>
       );
     }
@@ -80,7 +80,7 @@ export function RegionCard({ card, s, me, verdict }: { card: RegionCardKey; s: R
                 <li key={ao.site} style={on({ bg: fill, ink }, { "--i": i, background: "none" })}>
                   <Slab fill={fill} seed={ao.site} />
                   <Press box={188} max={38} height={38}>{ao.site.replace(/ /g, "\u00a0")}</Press>
-                  <p><b>{plural(ao.posts, "post")}</b>{aoFact(ao)}</p>
+                  <p><b>{plural(ao.posts, "post")}</b> {plural(ao.men, "man", "men")}</p>
                 </li>
               );
             })}
@@ -96,7 +96,7 @@ export function RegionCard({ card, s, me, verdict }: { card: RegionCardKey; s: R
           <div className={styles.lines}>
             <Line big>different men led a workout</Line>
             {first > 0 && <Line big><mark>{num(first)}</mark> for the first time on record</Line>}
-            {me?.q && <Line big>You were one of them</Line>}
+            {me?.q && <Line big>You were one of the {num(me.q.first ? first : count)}</Line>}
           </div>
           <Ore count={count} fill={(i) => (i < first ? INK.gold : INK.black)} cut={INK.chalk} />
         </div>

@@ -8,21 +8,15 @@ import {
   type DataRow,
   type ExplorerData,
 } from "./dataExplorer";
-import { aoKind, bedrockFngDates } from "./community";
-import { WRAPPED_YEAR, dayOneQuirk, plural, wrappedSnapshot } from "./wrapped";
+import { bedrockFngDates } from "./community";
+import { WRAPPED_YEAR, dayOneQuirk, wrappedSnapshot } from "./wrapped";
 
 const inYear = (date: string) => date.startsWith(`${WRAPPED_YEAR}-`);
 
 export interface RegionAo {
   site: string;
   posts: number;
-  workouts: number;
   men: number;
-  qs: number;
-  biggest: number;
-  firstPosts: number;
-  run: boolean;
-  isNew: boolean;
 }
 export interface RegionStats {
   year: number;
@@ -35,33 +29,6 @@ export interface RegionStats {
   fngs: { count: number; back: number; five: number; ten: number };
   aos: RegionAo[];
   leaders: { count: number; first: number };
-}
-
-/** Which true thing each AO is known for. The numbers are always computed. */
-type FactKind = "men" | "qs" | "firstPosts" | "run" | "biggest" | "runs" | "isNew" | "workouts";
-const FACTS: Record<string, FactKind> = {
-  Divento: "men",
-  "Grizzly Bar": "qs",
-  Spartan: "firstPosts",
-  "Rattlesnake Ridge": "run",
-  Excelsior: "biggest",
-  Pinnacle: "runs",
-  Asylum: "isNew",
-  Hilltop: "qs",
-  Outpost: "biggest",
-  Trailhead: "qs",
-  "The Great Awakening": "workouts",
-};
-export function aoFact(ao: RegionAo): string {
-  const kind = FACTS[ao.site];
-  if (kind === "qs") return plural(ao.qs, "different Q");
-  if (kind === "firstPosts" && ao.firstPosts > 1) return `${ao.firstPosts} men’s first post`;
-  if (kind === "run" && ao.run) return "all on the run";
-  if (kind === "runs" && ao.run) return plural(ao.workouts, "run");
-  if (kind === "biggest") return `${ao.biggest} on the biggest day`;
-  if (kind === "isNew" && ao.isNew) return "new this year";
-  if (kind === "workouts") return plural(ao.workouts, "workout");
-  return plural(ao.men, "different man", "different men");
 }
 
 export function buildRegion(source: ExplorerData): RegionStats | null {
@@ -86,18 +53,10 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
     .filter((s) => s.active)
     .map(({ name: site }): RegionAo => {
       const at = posts.filter((r) => r.site === site);
-      const turnout = new Map<string, Set<string>>();
-      for (const r of at) turnout.set(r.date, (turnout.get(r.date) ?? new Set()).add(who(r)));
       return {
         site,
         posts: at.length,
-        workouts: turnout.size,
         men: count(at, who),
-        qs: count(qs.filter((r) => r.site === site && inYear(r.date)), who),
-        biggest: Math.max(0, ...[...turnout.values()].map((men) => men.size)),
-        firstPosts: fngs.filter(([, f]) => f.site === site).length,
-        run: aoKind(site) === "run",
-        isNew: at.length > 0 && !recorded.some((r) => r.site === site && !inYear(r.date)),
       };
     })
     .filter((ao) => ao.posts)

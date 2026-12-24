@@ -43,7 +43,7 @@ export function AoCard({ card, s, verdict, dig }: { card: AoCardKey; s: AoStats;
   const facts: [number, string][] = [
     [s.firstPosts, s.firstPosts === 1 ? "man’s first post ever" : "men’s first post ever"],
     [s.qs, s.qs === 1 ? "man led it" : "different men led it"],
-    [s.firstQs, s.firstQs === 1 ? "first recorded Q" : "first recorded Qs"],
+    [s.firstQs, s.firstQs === 1 ? "man led for the first time on record" : "men led for the first time on record"],
   ];
   return (
     <div className={styles.card}>
