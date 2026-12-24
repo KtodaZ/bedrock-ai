@@ -175,7 +175,7 @@
 .primary, .actions > .primary { background: #f5b82e; border-color: #f5b82e; color: #0a0908; }
 .primary:hover, .actions > .primary:hover { background: #ffcb52; }
 .note { min-height: 18px; margin: 0; font-size: 14px; line-height: 18px; color: #f4f0e4; overflow-wrap: anywhere; }
-.saved { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: #0a0908; color: #f4f0e4; -webkit-touch-callout: default; cursor: default; }
+.saved { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(env(safe-area-inset-top) + 68px) 20px 20px; background: #0a0908; color: #f4f0e4; -webkit-touch-callout: default; cursor: default; }
 .saved img { min-height: 0; max-width: 100%; flex: 0 1 auto; object-fit: contain; outline: 1px solid #3a342c; -webkit-touch-callout: default; user-select: auto; }
 .saved p { margin: 0; font-size: 16px; }
 

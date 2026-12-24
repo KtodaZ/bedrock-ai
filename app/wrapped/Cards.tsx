@@ -328,7 +328,7 @@ const savedName = (s: WrappedStats) => `bedrock-wrapped-${s.year}-${s.name.toLow
 function Summary({ s, still }: { s: WrappedStats; still: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [note, setNote] = useState("");
-  const [image, setImage] = useState("");
+  const [image, setImage] = useState<{ url: string; file: File } | null>(null);
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
@@ -351,7 +351,7 @@ function Summary({ s, still }: { s: WrappedStats; still: boolean }) {
       cancelAnimationFrame(frame);
     };
   }, [s, still]);
-  useEffect(() => () => { if (image) URL.revokeObjectURL(image); }, [image]);
+  useEffect(() => () => { if (image) URL.revokeObjectURL(image.url); }, [image]);
 
   async function save() {
     setNote("");
@@ -364,16 +364,16 @@ function Summary({ s, still }: { s: WrappedStats; still: boolean }) {
     const blob = await new Promise<Blob | null>((done) => full.toBlob(done, "image/png"));
     if (!blob) return setNote("Couldn’t make the image. Try a screenshot.");
     const file = new File([blob], savedName(s), { type: "image/png" });
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-        return;
-      } catch (error) {
-        if ((error as Error).name === "AbortError") return;
-      }
+    // Always shown first: Android's share menu has no way to download, and browsers inside other
+    // apps often block downloads, so the image is there to press and hold too.
+    setImage({ url: URL.createObjectURL(file), file });
+  }
+  async function shareImage(file: File) {
+    try {
+      await navigator.share({ files: [file] });
+    } catch {
+      // Closed the share menu; Download is still there.
     }
-    // Browsers inside other apps often block downloads, so show the image to press and hold.
-    setImage(URL.createObjectURL(blob));
   }
   async function share() {
     setNote("");
@@ -405,12 +405,13 @@ function Summary({ s, still }: { s: WrappedStats; still: boolean }) {
       {image && (
         <div className={styles.saved} role="dialog" aria-modal="true" aria-label="Your image">
           {/* eslint-disable-next-line @next/next/no-img-element -- a local blob, not a served image */}
-          <img src={image} alt={`${s.name}’s 2026 Wrapped`} />
-          <p>Press and hold the image to save it</p>
+          <img src={image.url} alt={`${s.name}’s 2026 Wrapped`} />
           <div className={styles.actions}>
-            <a className={styles.primary} href={image} download={savedName(s)}>Download</a>
-            <button type="button" autoFocus onClick={() => setImage("")}>Close</button>
+            <a className={styles.primary} href={image.url} download={image.file.name}>Download</a>
+            {navigator.canShare?.({ files: [image.file] }) && <button type="button" onClick={() => shareImage(image.file)}>Share</button>}
+            <button type="button" autoFocus onClick={() => setImage(null)}>Close</button>
           </div>
+          <p>Or press and hold the image to save it</p>
         </div>
       )}
     </div>
