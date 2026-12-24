@@ -42,12 +42,3 @@ export const regularQuiz = (s: AoStats): Quiz | null =>
   s.regulars.length === 3 && s.regulars[0].posts > s.regulars[2].posts
     ? { options: s.regulars.map((r) => r.name).sort((a, b) => a.localeCompare(b)), right: s.regulars.filter((r) => r.posts === s.regulars[0].posts).map((r) => r.name) }
     : null;
-
-export function pairQuiz(s: RegionStats): Quiz | null {
-  const top = s.connected.pairs.slice(0, 3);
-  if (top.length < 3 || top[0].men === top[1].men) return null;
-  // An AO's name stays on one line.
-  const whole = (site: string) => site.replace(/ /g, "\u00a0");
-  const label = (p: (typeof top)[number]) => `${whole(p.a)} & ${whole(p.b)}`;
-  return { options: top.map(label).sort((a, b) => a.localeCompare(b)), right: [label(top[0])] };
-}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { MONTH_NAMES, plural, type WrappedStats } from "../../lib/wrapped";
 import { aoFact, type RegionCardKey, type RegionStats } from "../../lib/wrappedRegion";
 import { INK, rockOf } from "./art";
@@ -12,7 +12,6 @@ export const REGION_LABEL: Record<RegionCardKey, string> = {
   fngs: "First-timers",
   aos: "Every AO",
   leaders: "Men who led",
-  connected: "Connected AOs",
   yours: "Now see yours",
 };
 export const REGION_GROUNDS: Record<RegionCardKey, Ground> = {
@@ -21,7 +20,6 @@ export const REGION_GROUNDS: Record<RegionCardKey, Ground> = {
   fngs: BLACK,
   aos: BLACK,
   leaders: CHALK,
-  connected: BLACK,
   yours: BLACK,
 };
 
@@ -101,33 +99,6 @@ export function RegionCard({ card, s, me, verdict }: { card: RegionCardKey; s: R
             {me?.q && <Line big>You were one of them</Line>}
           </div>
           <Ore count={count} fill={(i) => (i < first ? INK.gold : INK.black)} cut={INK.chalk} />
-        </div>
-      );
-    }
-    case "connected": {
-      const { twoPlus, all, pairs } = s.connected;
-      const visited = me?.aos.visited ?? 0;
-      const top = pairs.slice(0, 5);
-      return (
-        <div className={styles.card}>
-          {verdict}
-          <Line big>The tunnels all connect</Line>
-          <div className={styles.beside}>
-            <Press as="h2" struck max={150} height={150} box={205} color={INK.gold}>{num(twoPlus)}</Press>
-            <Line big>men at two<br />or more AOs</Line>
-          </div>
-          <div className={styles.lines}>
-            {all > 0 && <Line big>{num(all)} worked all {s.aos.length}{visited === s.aos.length ? ", including you" : ""}</Line>}
-            {visited > 0 && visited < s.aos.length && <Line>You worked {visited}</Line>}
-          </div>
-          <ul className={styles.tunnels} aria-label="Men who posted at both">
-            {top.map((p, i) => (
-              <li key={p.a + p.b} style={{ "--i": i } as CSSProperties}>
-                <span>{p.a}</span><span>{p.b}</span>
-                <i style={{ height: `calc(${(8 + (p.men / top[0].men) ** 3 * 22).toFixed(1)} * var(--u))` }}>{p.men} men</i>
-              </li>
-            ))}
-          </ul>
         </div>
       );
     }

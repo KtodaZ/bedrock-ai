@@ -35,12 +35,6 @@ export interface RegionStats {
   fngs: { count: number; back: number; five: number; ten: number };
   aos: RegionAo[];
   leaders: { count: number; first: number };
-  connected: {
-    twoPlus: number;
-    all: number;
-    /** Men who posted at both, for every pair of AOs with any. */
-    pairs: { a: string; b: string; men: number }[];
-  };
 }
 
 /** Which true thing each AO is known for. The numbers are always computed. */
@@ -113,21 +107,6 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
   for (const r of qs)
     if (r.date < (firstQ.get(who(r)) ?? "9999")) firstQ.set(who(r), r.date);
 
-  const active = new Set(aos.map((ao) => ao.site));
-  const visited = new Map<string, Set<string>>();
-  for (const r of posts)
-    if (active.has(r.site)) visited.set(who(r), (visited.get(who(r)) ?? new Set()).add(r.site));
-  const been = [...visited.values()];
-  const pairs = aos
-    .flatMap((x, i) =>
-      aos.slice(i + 1).map((y) => ({
-        a: x.site,
-        b: y.site,
-        men: been.filter((s) => s.has(x.site) && s.has(y.site)).length,
-      })),
-    )
-    .filter((p) => p.men)
-    .sort((p, q) => q.men - p.men);
 
   return {
     year: WRAPPED_YEAR,
@@ -144,16 +123,11 @@ export function buildRegion(source: ExplorerData): RegionStats | null {
       count: count(qs.filter((r) => inYear(r.date)), who),
       first: [...firstQ.values()].filter(inYear).length,
     },
-    connected: {
-      twoPlus: been.filter((s) => s.size > 1).length,
-      all: been.filter((s) => s.size === active.size).length,
-      pairs,
-    },
   };
 }
 
 export type RegionCardKey =
-  | "bedrock" | "total" | "fngs" | "aos" | "leaders" | "connected" | "yours";
+  | "bedrock" | "total" | "fngs" | "aos" | "leaders" | "yours";
 /** Cards with something to say. `own` when they follow a man's own cards. */
 export function regionCards(s: RegionStats, own = false): RegionCardKey[] {
   const show: [RegionCardKey, boolean][] = [
@@ -162,7 +136,6 @@ export function regionCards(s: RegionStats, own = false): RegionCardKey[] {
     ["fngs", s.fngs.count > 0],
     ["aos", s.aos.length > 1],
     ["leaders", s.leaders.count > 0],
-    ["connected", s.connected.pairs.length > 0],
     ["yours", !own],
   ];
   return show.flatMap(([key, on]) => (on ? [key] : []));

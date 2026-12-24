@@ -253,12 +253,10 @@ test('First-timers need a 2026 FNG row on a Bedrock Roster name; each group hold
   assert.equal(s.aos.find(a => a.site === 'Divento').firstPosts, 3);
 });
 
-test('Leaders, connected AOs and AO facts', () => {
+test('Leaders and AO facts', () => {
   const s = region([row('Alex', '2025-08-01', { q: true }), row('Alex', '2026-02-01', { q: true }), row('Bo', '2026-02-01', { q: true, site: 'Hilltop' }), row('Alex', '2026-02-02', { site: 'Hilltop' }), row('Cy', '2026-02-02', { site: 'Hilltop' }), row('Cy', '2026-02-03', { site: 'CSAUP' })]);
   assert.deepEqual(s.leaders, { count: 2, first: 1 });
-  assert.deepEqual(s.connected, { twoPlus: 1, all: 1, pairs: [{ a: 'Hilltop', b: 'Divento', men: 1 }] });
   assert.deepEqual(s.aos.map(a => [a.site, a.posts, a.isNew, R.aoFact(a)]), [['Hilltop', 3, true, '1 different Q'], ['Divento', 1, false, '1 different man']]);
-  assert.ok(R.regionCards(s).includes('connected'));
   assert.ok(!R.regionCards(s).includes('fngs'));
   assert.ok(R.regionCards(s).includes('yours'));
   assert.ok(!R.regionCards(s, true).includes('yours')); // a man already in his own story
@@ -297,9 +295,6 @@ test('Every question offers three different answers with the right one among the
   assert.deepEqual(Quiz.regularQuiz(men(9, 9, 7)).right, ['Zed', 'Bo']); // tied, so either
   assert.equal(Quiz.regularQuiz(men(9, 9, 9)), null);
   assert.equal(Quiz.regularQuiz(men(9, 8)), null);
-  const pairs = (...n) => ({ connected: { pairs: n.map((men, i) => ({ a: 'S' + i, b: 'T' + i, men })) } });
-  assert.deepEqual(Quiz.pairQuiz(pairs(9, 8, 7, 6)), { options: ['S0 & T0', 'S1 & T1', 'S2 & T2'], right: ['S0 & T0'] });
-  assert.equal(Quiz.pairQuiz(pairs(9, 9, 7)), null);
 });
 
 test('Dig deeper lists add up to the cards, and name no hidden man', () => {

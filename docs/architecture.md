@@ -141,7 +141,7 @@ The run-site vs beatdown section uses AO types supplied by the region in `lib/co
 
 `/wrapped`, `/wrapped/bedrock`, and `/wrapped/[name]` are server-rendered from the same public snapshot as `/api/data` (`lib/wrappedSource.ts`), with no AI, storage, or sheet writes. Everything is fixed to 2026: later rows are ignored, and the story shows the snapshot date. `app/wrapped/Deck.tsx` runs the story (tap, swipe, keys, hold to pause, 7 seconds a card, no autoplay with reduced motion).
 
-Some cards are quizzes first (`lib/wrappedQuiz.ts`): his posts (12 or more), his twin, the top regular at his AO, Bedrock's posts, and the AO pair that shared the most men. A quiz waits for a tap; moving on shows the answer. Tied regulars both count as right. The choices are seeded, so the server and the phone draw the same ones.
+Some cards are quizzes first (`lib/wrappedQuiz.ts`): his posts (12 or more), his twin, the top regular at his AO, and Bedrock's posts. A quiz waits for a tap; moving on shows the answer. Tied regulars both count as right. The choices are seeded, so the server and the phone draw the same ones.
 
 “Dig deeper” opens a panel (`app/wrapped/DigDeeper.tsx`) with the rows behind a card from `lib/wrappedDeep.ts`. Its lists must add up to the card's number. The story pauses while it is open. Opening it adds a history entry so the phone's Back closes it.
 

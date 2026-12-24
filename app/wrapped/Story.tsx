@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { wrappedCards, type CardKey, type WrappedStats } from "../../lib/wrapped";
 import { aoCards, type AoStats } from "../../lib/wrappedAo";
 import type { DeepStats } from "../../lib/wrappedDeep";
-import { pairQuiz, postsQuiz, regularQuiz, totalQuiz, twinQuiz, type Quiz } from "../../lib/wrappedQuiz";
+import { postsQuiz, regularQuiz, totalQuiz, twinQuiz, type Quiz } from "../../lib/wrappedQuiz";
 import { regionCards, type RegionStats } from "../../lib/wrappedRegion";
 import { AO_GROUNDS, AoCard, aoLabel } from "./AoCards";
 import { CARD_LABEL, Card, GROUNDS } from "./Cards";
@@ -95,10 +95,10 @@ export default function Story({ stats, deep, aos = [], region, start }: { stats?
         panel: key === "turnout" && ao.top.length > 1 && { title: "Biggest workouts", body: <TurnoutSheet top={ao.top} /> },
         render: (_, verdict, dig) => <AoCard card={key} s={ao} verdict={verdict} dig={dig} />,
       })));
-  const total = totalQuiz(region, stats?.name ?? "bedrock"), pair = pairQuiz(region);
+  const total = totalQuiz(region, stats?.name ?? "bedrock");
   const bedrock = regionCards(region, !!stats).map((key) =>
     card({ key: `bedrock-${key}`, chapter: "Bedrock", depth: 2, label: REGION_LABEL[key], ground: REGION_GROUNDS[key] }, {
-      ask: key === "total" ? { title: "How many times did we post?", quiz: total } : key === "connected" ? { title: "Which two AOs shared the most men?", quiz: pair } : undefined,
+      ask: key === "total" ? { title: "How many times did we post?", quiz: total } : undefined,
       render: (_, verdict) => <RegionCard card={key} s={region} me={stats} verdict={verdict} />,
     }));
   return (
