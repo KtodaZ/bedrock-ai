@@ -11,7 +11,7 @@ const KEY = "wrapped-muted";
  * The file runs a little past both ends of the loop with the loop's own audio, so the
  * padding an MP3 decoder adds can't open a gap.
  */
-const BEAT = { src: "/wrapped/audio/beat.mp3", start: 0.25, end: 0 };
+const BEAT = { src: "/wrapped/audio/beat.mp3", start: 0.25, end: 48.25 };
 /** The beat opens up as he goes from his year to his site to all of Bedrock. */
 export type Depth = 0 | 1 | 2;
 const MIX = [{ gain: 0.3, cutoff: 1400 }, { gain: 0.4, cutoff: 4200 }, { gain: 0.52, cutoff: 18000 }] as const;
