@@ -70,8 +70,8 @@ export function RegionCard({ card, s, me, verdict }: { card: RegionCardKey; s: R
       return (
         <div className={`${styles.card} ${styles.flush}`}>
           <div className={styles.inset}>
-            <Press as="h2" max={64} height={120}>{`${s.aos.length} shafts, one mine`}</Press>
-            {me && me.aos.visited > 0 && <div className={styles.lines}><Line>Your gold vein: {me.home.join(", ")}</Line></div>}
+            <Press as="h2" max={64} height={120}>{`${s.aos.length} AOs, one crew`}</Press>
+            {me && me.aos.visited > 0 && <div className={styles.lines}><Line>Your home AO, in gold: {me.home.join(", ")}</Line></div>}
           </div>
           <ul className={`${styles.bands} ${styles.aos}`}>
             {s.aos.map((ao, i) => {

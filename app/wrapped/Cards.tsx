@@ -230,9 +230,9 @@ function Milestones({ s }: { s: WrappedStats }) {
   const ticks = [...new Set([...reached.keys(), top])];
   return (
     <div className={styles.card}>
-      <Line big>You dug down to</Line>
+      <Line big>You hit post number</Line>
       <Press as="h2" struck max={170} height={170}>{num(last.target)}</Press>
-      <div className={styles.lines}><Line big>posts since {monthYear(s.since)}</Line><Line>Reached {shortDay(last.date)}</Line></div>
+      <div className={styles.lines}><Line big>on {shortDay(last.date)}</Line><Line>Counting since {monthYear(s.since)}</Line></div>
       <div className={`${styles.chart} ${styles.gauge}`} role="img" aria-label={`${plural(s.recordedPosts, "post")} recorded, ${top - s.recordedPosts} to go until ${top}`}>
         <svg viewBox="0 0 96 400" preserveAspectRatio="none" aria-hidden="true">
           <path className={styles.bore} d={path([[0, 0], [96, 0], ...floor.reverse()])} fill={INK.black} style={{ "--i": 0 } as CSSProperties} />
