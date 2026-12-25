@@ -26,7 +26,9 @@ import {
   type WorkoutAttendance,
 } from "./attendanceTrends";
 import {
+  AO_KOTTER,
   aoDetail,
+  aoKotters,
   aoSummaries,
   aoURL,
   aoYearOverYear,
@@ -36,11 +38,13 @@ import {
   type AoYearOverYear,
 } from "./aoProfile";
 import {
+  DUE_Q,
   FIRST_Q,
   Q_MIX,
   REGULAR_POSTS_90,
   bedrockFngDates,
   familyTree,
+  dueForQ,
   firstQCandidates,
   fngCohorts,
   fngTotals,
@@ -107,7 +111,7 @@ export const CHAT_TOOLS: ChatToolDefinition[] = [
   ),
   tool(
     "ao_profile",
-    "One AO over the last 13, 26, or 52 Monday–Sunday weeks (or all time) ending at the latest attendance date: average PAX per workout, workouts, posts, unique PAX, turnout change vs the same number of weeks before, weekly series, top PAX, top Qs, Qs who draw the most PAX, biggest workouts, turnout by weekday, and Bedrock FNGs who started there. Optionally compares with a second AO.",
+    "One AO over the last 13, 26, or 52 Monday–Sunday weeks (or all time) ending at the latest attendance date: average PAX per workout, workouts, posts, unique PAX, turnout change vs the same number of weeks before, weekly series, top PAX, top Qs, Qs who draw the most PAX, biggest workouts, turnout by weekday, Bedrock FNGs who started there, and its AO Kotter list (regulars who stopped posting at this AO, including those still posting elsewhere). Optionally compares with a second AO.",
     {
       ao: { type: "string", description: "AO name as the user wrote it." },
       weeks: { type: "string", enum: ["13", "26", "52", "all"] },
@@ -138,7 +142,7 @@ export const CHAT_TOOLS: ChatToolDefinition[] = [
   ),
   tool(
     "pax_list",
-    `Ready-made PAX lists that match the Data and Community pages. kotter: Bedrock PAX whose last post was 15–364 days ago (2.0s excluded), with all-time posts and Qs. q_kotter: Bedrock PAX whose last Q was 31–364 days ago, with all-time posts and Qs. qsource: most Qsource posts and Qsource Qs, all time. first_q_candidates: no recorded Q, ${FIRST_Q.minPosts}+ posts, ${FIRST_Q.minRecent}+ posts in the last 30 days (2.0s excluded). q_ratio_regulars: Q ratio among PAX with ${REGULAR_POSTS_90}+ posts in the last 90 days. run_site_qs: Qs with ${Q_MIX.runOnlyMin}+ run-site Qs and no beatdown Q in the last ${Q_MIX.days} days, plus the run vs beatdown Q mix.`,
+    `Ready-made PAX lists that match the Data and Community pages. kotter: Bedrock PAX whose last post was 15–364 days ago (2.0s excluded), with all-time posts and Qs. q_kotter: Bedrock PAX whose last Q was 31–364 days ago, with all-time posts and Qs. qsource: most Qsource posts and Qsource Qs, all time. first_q_candidates: no recorded Q, ${FIRST_Q.minPosts}+ posts, ${FIRST_Q.minRecent}+ posts in the last 30 days (2.0s excluded). due_for_q: has Q'd before, ${DUE_Q.minSince}+ posts since his last Q, and posted in the last ${DUE_Q.activeDays} days (2.0s excluded). q_ratio_regulars: Q ratio among PAX with ${REGULAR_POSTS_90}+ posts in the last 90 days. run_site_qs: Qs with ${Q_MIX.runOnlyMin}+ run-site Qs and no beatdown Q in the last ${Q_MIX.days} days, plus the run vs beatdown Q mix.`,
     {
       list: {
         type: "string",
@@ -147,6 +151,7 @@ export const CHAT_TOOLS: ChatToolDefinition[] = [
           "q_kotter",
           "qsource",
           "first_q_candidates",
+          "due_for_q",
           "q_ratio_regulars",
           "run_site_qs",
         ],
@@ -411,6 +416,11 @@ function aoProfile(ctx: ChatToolContext, args: Json): ChatToolResult {
     Math.min(detail.weeks, 52),
     found.name,
   );
+  result.aoKotter = {
+    rule: `${AO_KOTTER.minPosts}+ posts here in the ${AO_KOTTER.days} days ending the latest attendance date, none here for ${AO_KOTTER.away}+ days; 2.0s excluded. Independent of weeks. Page section: #ao-kotter-heading`,
+    columns: ["name", "postsHere", "lastHere", "postsElsewhereSince", "mostlyAt"],
+    rows: aoKotters(ctx.data, found.name).map((k) => [k.name, k.posts, k.lastHere, k.elsewhere, k.elsewhereAO || null]),
+  };
   result.weekly = series
     .filter((b) => b.workouts)
     .map((b) => [b.start, b.workouts, b.posts, round(b.average)]);
@@ -681,6 +691,15 @@ function paxList(ctx: ChatToolContext, args: Json): ChatToolResult {
       rows: rows.slice(0, limit).map((r) => [r.name, r.posts, r.recent30, r.lastPost, r.usualAO]),
     };
     link += "#first-q-heading";
+  } else if (list === "due_for_q") {
+    const rows = dueForQ(data);
+    result = {
+      rule: `Has a recorded Q, ${DUE_Q.minSince}+ posts since the last one, and a post in the ${DUE_Q.activeDays} days ending the latest attendance date; 2.0s excluded.`,
+      total: rows.length,
+      columns: ["name", "postsSinceLastQ", "lastQ", "allTimeQs", "lastPost", "usualAO"],
+      rows: rows.slice(0, limit).map((r) => [r.name, r.since, r.lastQ, r.qs, r.lastPost, r.usualAO]),
+    };
+    link += "#due-q-heading";
   } else if (list === "q_ratio_regulars") {
     const rows = regularQRatios(data);
     result = {

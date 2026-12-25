@@ -285,6 +285,81 @@ export function aoDetail(
   };
 }
 
+export const AO_KOTTER = { minPosts: 5, days: 180, away: 21 } as const;
+export interface AoKotter {
+  name: string;
+  /** Distinct dates posted at this AO in the last 180 days. */
+  posts: number;
+  lastHere: string;
+  /** Posts at other AOs since his last post here, and the one he's at most. */
+  elsewhere: number;
+  elsewhereAO: string;
+}
+/**
+ * PAX with 5+ posts at this AO in the 180 days ending asOf, but none here for 21+ days.
+ * Empty when the AO is inactive or has had no workout in those 21 days. Excludes 2.0s.
+ */
+export function aoKotters(data: ExplorerData, site: string): AoKotter[] {
+  const from = addDataDays(data.asOf, -(AO_KOTTER.days - 1));
+  const awaySince = addDataDays(data.asOf, -AO_KOTTER.away);
+  if (data.sites.find((s) => s.name === site)?.active === false) return [];
+  const names = new Map(
+    data.people.map((p) => [normalizeDataName(p.name), p.name]),
+  );
+  const people = new Map<
+    string,
+    { name: string; here: Set<string>; other: { date: string; site: string }[] }
+  >();
+  let met = false;
+  for (const row of data.rows) {
+    if (
+      !row.post ||
+      row.date < from ||
+      row.date > data.asOf ||
+      !isPublicDataName(row.pax)
+    )
+      continue;
+    if (row.site === site && row.date > awaySince) met = true;
+    const key = normalizeDataName(row.pax);
+    if (key.includes("2.0")) continue;
+    const p = people.get(key) ?? {
+      name: names.get(key) ?? row.pax.trim(),
+      here: new Set<string>(),
+      other: [],
+    };
+    if (row.site === site) p.here.add(row.date);
+    else p.other.push({ date: row.date, site: row.site });
+    people.set(key, p);
+  }
+  if (!met) return [];
+  return [...people.values()]
+    .filter((p) => p.here.size >= AO_KOTTER.minPosts)
+    .map((p) => {
+      const lastHere = [...p.here].sort().at(-1)!;
+      const since = p.other.filter((o) => o.date > lastHere);
+      const counts = new Map<string, number>();
+      for (const o of since)
+        if (o.site) counts.set(o.site, (counts.get(o.site) ?? 0) + 1);
+      return {
+        name: p.name,
+        posts: p.here.size,
+        lastHere,
+        elsewhere: since.length,
+        elsewhereAO:
+          [...counts].sort(
+            (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+          )[0]?.[0] ?? "",
+      };
+    })
+    .filter((p) => p.lastHere <= awaySince)
+    .sort(
+      (a, b) =>
+        b.posts - a.posts ||
+        b.lastHere.localeCompare(a.lastHere) ||
+        a.name.localeCompare(b.name),
+    );
+}
+
 export interface AoYearStats {
   posts: number;
   pax: number;

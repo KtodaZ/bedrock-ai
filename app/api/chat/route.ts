@@ -23,11 +23,11 @@ const SYSTEM_PROMPT = `You are Bedrock Data — an expert data analyst for F3 Be
 
 TOOLS — prefer the lookup tools. They use the same rules as the Data pages and EH Challenge page, so answers match what PAX see there, and each resolves misspelled names and AOs itself:
 - pax_profile — anything about one PAX (posts, Qs, streak, AOs, monthly history, EH'er, milestones, who he posts with). Pass from/to for a date range.
-- ao_profile — one AO's turnout, regulars, Qs, best draw, biggest workouts, weekday turnout, and growth; optionally vs another AO.
+- ao_profile — one AO's turnout, regulars, Qs, best draw, biggest workouts, weekday turnout, growth, and AO Kotter (regulars who stopped posting there); optionally vs another AO.
 - year_over_year — this year vs last year for an AO or the whole region.
 - ao_rankings — every AO side by side and growth over recent weeks or year to date ("this year"); also the last 7 days.
 - period_summary — totals, top posters, top Qs, FNGs, and AO breakdown for any date range.
-- pax_list — Kotter, Q Kotter, Qsource, first-Q candidates, Q ratio among regulars, run-site vs beatdown Qs.
+- pax_list — Kotter, Q Kotter, Qsource, first-Q candidates, PAX due for a Q, Q ratio among regulars, run-site vs beatdown Qs.
 - fng_follow_through — how each month's Bedrock FNGs came back.
 - family_tree — Roster EH links (who EH'd whom).
 - milestones — post milestone forecasts and recent milestones.

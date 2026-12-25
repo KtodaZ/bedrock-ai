@@ -123,3 +123,20 @@ test('Weekly post counts bucket trailing 7-day windows ending asOf', () => {
   assert.equal(all.length, 12); assert.equal(all[11], 3); assert.equal(all[10], 1); assert.equal(all[0], 1);
   assert.equal(trends.weeklyPostCounts(d, 12, 'Spartan').get('a')[11], 1);
 });
+
+test('Due for a Q needs a past Q, 15+ posts after it, and a post in the last 30 days; 2.0s excluded', () => {
+  const since = (name, n, from = 1) => [row(name, day(from + n), { q: true }), ...Array.from({ length: n }, (_, i) => row(name, day(from + i)))];
+  const d = data([
+    ...since('Due', 15).reverse(), // row order doesn't matter
+    ...since('Longer', 20),
+    ...since('Short', 14),
+    ...since('Edge', 15, 29), ...since('Gone', 15, 30),
+    ...since('Kid 2.0', 20),
+    ...Array.from({ length: 20 }, (_, i) => row('Never', day(i))),
+  ]);
+  assert.deepEqual(community.dueForQ(d).map(p => [p.name, p.since, p.qs]), [['Longer', 20, 1], ['Edge', 15, 1], ['Due', 15, 1]]);
+});
+
+test('Copied names are one @Name per line', () => {
+  assert.equal(dataLib.mentionList(['Alpha', ' Two  Words ']), '@Alpha\n@Two Words');
+});

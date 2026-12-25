@@ -11,10 +11,12 @@ import {
   type WorkoutAttendance,
 } from "../lib/attendanceTrends";
 import {
+  AO_KOTTER,
   AO_WEEKS,
   DRAW_MIN_QS,
   QUIET_DAYS,
   aoDetail,
+  aoKotters,
   aoSummaries,
   aoURL,
   aoYearOverYear,
@@ -31,6 +33,7 @@ import {
   normalizeDataName,
   type ExplorerData,
 } from "../lib/dataExplorer";
+import CopyNames from "./CopyNames";
 import DataInsightsFrame, { insightDate } from "./DataInsightsFrame";
 import LineChart from "./LineChart";
 import Sparkline from "./Sparkline";
@@ -330,6 +333,7 @@ function AoProfile({ data, site }: { data: ExplorerData; site: string }) {
           ]}
         />
       </section>
+      <AoKotterList data={data} site={site} />
       <AoWeekdays detail={detail} other={other} />
       <section
         className={styles.aoFngSection}
@@ -890,6 +894,54 @@ function Biggest({ detail }: { detail: AoDetail }) {
         }))}
       />
     </>
+  );
+}
+
+function AoKotterList({ data, site }: { data: ExplorerData; site: string }) {
+  const [all, setAll] = useState(false);
+  const list = useMemo(() => aoKotters(data, site), [data, site]);
+  return (
+    <section className={styles.weekdaySection} aria-labelledby="ao-kotter-heading">
+      <div className={styles.chartTitle}>
+        <h2 id="ao-kotter-heading">AO Kotter</h2>
+        <p>
+          {AO_KOTTER.minPosts}+ posts here in the last {AO_KOTTER.days} days,
+          none in the last {AO_KOTTER.away}
+        </p>
+      </div>
+      <CopyNames names={list.map((p) => p.name)} list={`${site} AO Kotter`} />
+      {list.length ? (
+        <ol className={styles.readyList}>
+          {list.slice(0, all ? undefined : LIST_SIZE).map((p) => (
+            <li key={p.name}>
+              <Link className={styles.nameLink} href={profileURL(p.name)}>
+                {p.name}
+              </Link>
+              <span>Last here {insightDate(p.lastHere)}</span>
+              <small>
+                {plural(p.posts, "post")} here ·{" "}
+                {p.elsewhere
+                  ? `${plural(p.elsewhere, "post")} elsewhere since${p.elsewhereAO ? `, mostly ${p.elsewhereAO}` : ""}`
+                  : "no posts anywhere since"}
+              </small>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className={styles.note}>No one matches right now.</p>
+      )}
+      <ShowAll
+        count={list.length}
+        open={all}
+        toggle={() => setAll((v) => !v)}
+      />
+      <p className={styles.note}>
+        Regulars this AO is missing, including PAX still posting at other AOs.
+        Counts end {insightDate(data.asOf, true)}, whatever period is selected.
+        Excludes 2.0s, and stays empty if the AO is inactive or hasn’t met in{" "}
+        {AO_KOTTER.away} days.
+      </p>
+    </section>
   );
 }
 

@@ -64,6 +64,10 @@ export const normalizeDataName = (name: string) =>
 export const isPublicDataName = (name: string) =>
   !!name.trim() && !/\(archived\)|\(<\s*18\)/i.test(name);
 
+/** One "@Name" per line, for pasting into a group chat. */
+export const mentionList = (names: string[]) =>
+  names.map((n) => "@" + n.trim().replace(/\s+/g, " ")).join("\n");
+
 /** Handles quoted commas, escaped quotes and embedded line breaks. */
 export function readDataCSV(csv: string): string[][] {
   const rows: string[][] = [];

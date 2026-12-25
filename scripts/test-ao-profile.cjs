@@ -140,3 +140,23 @@ test('Year over year maps Feb 29 to Feb 28 the year before', () => {
   const yoy = ao.aoYearOverYear(d, trends.attendanceWorkouts(d), 'Divento', 2028);
   assert.equal(yoy.previousThrough, '2027-02-28');
 });
+
+test('AO Kotter finds regulars missing from one AO, with where they post now', () => {
+  const posts = (name, n, from, extra) => Array.from({ length: n }, (_, i) => row(name, day(from + i * 7), extra));
+  const rows = [
+    row('Host', day(1)),
+    ...posts('Moved', 5, 21), row('moved', day(2), { site: 'Hilltop' }), row('Moved', day(9), { site: 'Hilltop' }), row('Moved', day(3), { site: 'Spartan' }),
+    row('Moved', day(40), { site: 'Asylum' }), // before his last post here
+    ...posts('Vanished', 6, 30),
+    ...posts('Recent', 6, 20), // 20 days is not yet away
+    ...posts('Few', 4, 30), row('Few', day(30)), // same date counts once
+    ...posts('Old', 6, 180), // outside the 180 days
+    ...posts('Kid 2.0', 6, 30), ...posts('Kid (<18)', 6, 30),
+  ];
+  assert.deepEqual(ao.aoKotters(data(rows), 'Divento'), [
+    { name: 'Vanished', posts: 6, lastHere: day(30), elsewhere: 0, elsewhereAO: '' },
+    { name: 'Moved', posts: 5, lastHere: day(21), elsewhere: 3, elsewhereAO: 'Hilltop' },
+  ]);
+  assert.deepEqual(ao.aoKotters(data(rows, [], [{ name: 'Divento', city: '', active: false }]), 'Divento'), [], 'closed AO');
+  assert.deepEqual(ao.aoKotters(data(rows.filter(r => r.pax !== 'Host' && r.pax !== 'Recent')), 'Divento'), [], 'AO has not met in 21 days');
+});

@@ -201,6 +201,7 @@ interface Activity {
   lastPost: string;
   lastQ: string;
   sites90: Map<string, number>;
+  dates: string[];
 }
 function activity(data: ExplorerData) {
   const from30 = addDataDays(data.asOf, -29),
@@ -213,7 +214,7 @@ function activity(data: ExplorerData) {
     if (!row.post || row.date > data.asOf || !isPublicDataName(row.pax))
       continue;
     const key = normalizeDataName(row.pax);
-    const a = result.get(key) ?? {
+    const a: Activity = result.get(key) ?? {
       name: people.get(key) ?? row.pax,
       posts: 0,
       qs: 0,
@@ -223,8 +224,10 @@ function activity(data: ExplorerData) {
       lastPost: "",
       lastQ: "",
       sites90: new Map(),
+      dates: [],
     };
     a.posts++;
+    a.dates.push(row.date);
     if (row.q) a.qs++;
     if (row.date > a.lastPost) a.lastPost = row.date;
     if (row.q && row.date > a.lastQ) a.lastQ = row.date;
@@ -274,6 +277,40 @@ export function firstQCandidates(data: ExplorerData): FirstQCandidate[] {
       (a, b) =>
         b.recent30 - a.recent30 ||
         b.posts - a.posts ||
+        a.name.localeCompare(b.name),
+    );
+}
+
+export const DUE_Q = { minSince: 15, activeDays: 30 } as const;
+export interface DueForQ {
+  name: string;
+  /** Recorded posts dated after his last Q. */
+  since: number;
+  qs: number;
+  lastQ: string;
+  lastPost: string;
+  usualAO: string;
+}
+/** Has Q'd before, 15+ posts since his last Q, and posted in the last 30 days. Excludes 2.0s. */
+export function dueForQ(data: ExplorerData): DueForQ[] {
+  const from = addDataDays(data.asOf, -(DUE_Q.activeDays - 1));
+  return [...activity(data).entries()]
+    .filter(
+      ([key, a]) => !key.includes("2.0") && a.qs > 0 && a.lastPost >= from,
+    )
+    .map(([, a]) => ({
+      name: a.name,
+      since: a.dates.filter((d) => d > a.lastQ).length,
+      qs: a.qs,
+      lastQ: a.lastQ,
+      lastPost: a.lastPost,
+      usualAO: usualAO(a.sites90),
+    }))
+    .filter((a) => a.since >= DUE_Q.minSince)
+    .sort(
+      (a, b) =>
+        b.since - a.since ||
+        a.lastQ.localeCompare(b.lastQ) ||
         a.name.localeCompare(b.name),
     );
 }

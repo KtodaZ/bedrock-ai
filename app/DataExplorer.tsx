@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useLinkedSection } from "../lib/useLinkedSection";
 import { useExplorerData } from "../lib/useExplorerData";
 import { nextPostMilestone } from "../lib/milestones";
+import CopyNames from "./CopyNames";
 import DataSectionNav from "./DataSectionNav";
 import RegionPulse from "./RegionPulse";
 import Sparkline from "./Sparkline";
@@ -708,6 +709,12 @@ function Explorer({
               365 days before {formatDate(data.asOf)}. PAX with no recorded Q
               are excluded. Counts follow your filters.
             </p>
+          )}
+          {(filters.view === "kotter" || filters.view === "qkotter") && (
+            <CopyNames
+              names={sorted.map((r) => ("name" in r ? r.name : r.pax))}
+              list={filters.view === "kotter" ? "Kotter" : "Q Kotter"}
+            />
           )}
           {filters.view === "aos" && (
             <p className={styles.viewNote}>

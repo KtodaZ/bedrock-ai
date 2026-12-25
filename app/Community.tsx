@@ -4,12 +4,14 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ACTIVE_DAYS,
+  DUE_Q,
   FIRST_Q,
   FNG_STAGES,
   REGULAR_POSTS_90,
   familyTree,
   Q_MIX,
   aoKind,
+  dueForQ,
   firstQCandidates,
   qMix,
   fngCohorts,
@@ -20,6 +22,7 @@ import {
   type TreeNode,
 } from "../lib/community";
 import { normalizeDataName, type ExplorerData } from "../lib/dataExplorer";
+import CopyNames from "./CopyNames";
 import DataInsightsFrame, { insightDate } from "./DataInsightsFrame";
 import common from "./DataExplorer.module.css";
 import styles from "./DataInsights.module.css";
@@ -343,6 +346,7 @@ function TreeBranch({ nodes, term }: { nodes: TreeNode[]; term: string }) {
 
 function QLeadership({ data }: { data: ExplorerData }) {
   const ready = useMemo(() => firstQCandidates(data), [data]);
+  const due = useMemo(() => dueForQ(data), [data]);
   const regulars = useMemo(() => regularQRatios(data), [data]);
   const [showAll, setShowAll] = useState(false);
   return (
@@ -355,6 +359,7 @@ function QLeadership({ data }: { data: ExplorerData }) {
             posts in the last 30 days
           </p>
         </div>
+        <CopyNames names={ready.map((p) => p.name)} list="Ready for a first Q" />
         {ready.length ? (
           <ol className={styles.readyList}>
             {ready.map((p) => (
@@ -380,6 +385,41 @@ function QLeadership({ data }: { data: ExplorerData }) {
         <p className={styles.note}>
           A nudge list for Site Qs, not a ranking. Excludes 2.0s. Q history
           covers only this sheet.
+        </p>
+      </section>
+      <section aria-labelledby="due-q-heading" className={styles.qRatioSection}>
+        <div className={styles.chartTitle}>
+          <h2 id="due-q-heading">Due for a Q</h2>
+          <p>
+            Has Q’d before · {DUE_Q.minSince}+ posts since his last Q · posted
+            in the last {DUE_Q.activeDays} days
+          </p>
+        </div>
+        <CopyNames names={due.map((p) => p.name)} list="Due for a Q" />
+        {due.length ? (
+          <ol className={styles.readyList}>
+            {due.map((p) => (
+              <li key={p.name}>
+                <Link className={styles.nameLink} href={profileURL(p.name)}>
+                  {p.name}
+                </Link>
+                <span>{p.since} posts since last Q</span>
+                <small>
+                  Last Q {insightDate(p.lastQ, true)} · {p.qs}{" "}
+                  {p.qs === 1 ? "Q" : "Qs"} all time
+                  {p.usualAO ? ` · usually ${p.usualAO}` : ""}
+                </small>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className={styles.note}>
+            No PAX match these criteria right now.
+          </p>
+        )}
+        <p className={styles.note}>
+          Most posts since a Q first. Excludes 2.0s. Q history covers only this
+          sheet.
         </p>
       </section>
       <section aria-labelledby="q-ratio-heading" className={styles.qRatioSection}>
@@ -462,6 +502,10 @@ function RunBeatdownMix({ data }: { data: ExplorerData }) {
           {Q_MIX.days} days
         </p>
       </div>
+      <CopyNames
+        names={runOnly.map((m) => m.name)}
+        list="Run-site Qs, no beatdown yet"
+      />
       {runOnly.length ? (
         <ol className={styles.readyList}>
           {runOnly.map((m) => (
