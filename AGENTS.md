@@ -86,7 +86,7 @@ node --test scripts/test-*.cjs
 npm run build
 ```
 
-The test scripts mock external services. Do not submit test corrections to production, send Discord test messages, or spend AI quota for routine checks. For storage integration tests, use isolated Blob paths and mock notifications. Documentation-only changes need link/source review rather than paid calls or a full rebuild.
+The test scripts mock external services. Do not submit test corrections to production or send Discord test messages. Asking the real AI a few questions to check a chat change is approved and needs no confirmation (2026-12-25; the cost is negligible). The live site posts every question to Discord, so ask a local production build with `DISCORD_WEBHOOK_URL=` set empty. These questions count toward the daily limit and are saved in the chat history. For storage integration tests, use isolated Blob paths and mock notifications. Documentation-only changes need link/source review rather than paid calls or a full rebuild.
 
 Inspect the working tree before editing and preserve unrelated changes. Keep source and review screenshots; remove only your own disposable files. For UI changes, inspect the actual updated page and include screenshots in the handoff. Prefer T3 preview tools when available.
 

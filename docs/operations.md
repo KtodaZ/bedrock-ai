@@ -97,7 +97,7 @@ Vercel runs the Next.js server in Node.js. `next.config.ts` explicitly traces sq
 
 Use `vercel ls f3-bedrock-ai --scope kyle-szombathys-projects` to find the new deployment, then `vercel inspect <deployment-url> --wait --timeout 60s --scope kyle-szombathys-projects`. Check the public domain after readiness; a local build alone does not prove production has updated. No PR or merge requirement is enforced by this guide; follow the user's current shipping instructions.
 
-## Checks without spending AI quota
+## Checks
 
 ```sh
 npx tsc --noEmit
@@ -117,7 +117,13 @@ npm run build
 | `scripts/test-eh-challenge.cjs` | Resurrection recipient, Family Tree versus referrals, profile milestones/badges |
 | `scripts/test-eh-corrections.cjs` | Canonical names, validation, concurrent durable writes, idempotent retries, delivery failures, endpoint rejection |
 
-These tests use mocks and synthetic records. They do not prove current sheet contents, live credential validity, or external firewall configuration. For a storage integration check, set isolated Blob paths and mock Discord; delete only those test objects afterward. Avoid running repeated live paid questions to check a UI change.
+These tests use mocks and synthetic records. They do not prove current sheet contents, live credential validity, or external firewall configuration. For a storage integration check, set isolated Blob paths and mock Discord; delete only those test objects afterward. When a change affects chat answers, also ask the real AI a few questions. Use a local production build with Discord off, because the live site posts every question there:
+
+```sh
+DISCORD_WEBHOOK_URL= node --env-file=.env.local node_modules/next/dist/bin/next start -p 3418
+```
+
+These questions count toward the daily limit and are saved in the chat history. UI-only changes don't need them.
 
 ## Troubleshooting
 
