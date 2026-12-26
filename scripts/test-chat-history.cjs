@@ -218,3 +218,32 @@ test('Result reads skip history and records older than a day', async () => {
     assert.equal(result.status, 'pending');
   } finally { delete process.env.MONGODB_URI; delete globalThis.chatMongo; }
 });
+
+test('A stalled database releases every chat operation at the 5-second limit', async (t) => {
+  const previous = process.env.MONGODB_URI;
+  process.env.MONGODB_URI = 'mongodb://test'; delete globalThis.chatMongo;
+  const errors = t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const stalled = () => new Promise(() => {});
+  class StalledMongo {
+    async connect() { return this; }
+    db() { return { collection: () => ({ replaceOne: stalled, insertOne: stalled, findOne: stalled }) }; }
+  }
+  try {
+    const store = load('lib/chatLogStore.ts', { mongodb: { MongoClient: StalledMongo } });
+    let settled = 0;
+    const results = [store.claimChatLog({ _id: 'a' }), store.saveChatLog({ _id: 'a' }), store.readChatResult('a').catch((error) => error)];
+    results.forEach((result) => result.then(() => { settled++; }));
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    await flush(); t.mock.timers.tick(4_999); await flush();
+    assert.equal(settled, 0);
+    t.mock.timers.tick(1);
+    const [claim, , read] = await Promise.all(results);
+    assert.equal(claim, 'unavailable');
+    assert.match(read.message, /timed out/);
+    assert.equal(errors.mock.callCount(), 2);
+  } finally {
+    if (previous === undefined) delete process.env.MONGODB_URI; else process.env.MONGODB_URI = previous;
+    delete globalThis.chatMongo;
+  }
+});

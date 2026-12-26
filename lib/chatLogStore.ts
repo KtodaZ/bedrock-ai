@@ -22,6 +22,20 @@ export type ChatLog = {
 export const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Saved answers can be recovered for a day, long enough to reopen the page after a dropped connection. */
 const RESULT_TTL_MS = 24 * 60 * 60_000;
+/** A stalled database may hold up an answer for this long at most, driver retries included. */
+const OPERATION_LIMIT_MS = 5_000;
+
+async function withinLimit<T>(operation: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Chat history storage timed out")), OPERATION_LIMIT_MS);
+  });
+  try {
+    return await Promise.race([operation, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // Reuse one small pool per warm server instance, including across dev reloads.
 const shared = globalThis as typeof globalThis & { chatMongo?: Promise<MongoClient> };
@@ -32,7 +46,7 @@ export async function chatLogs() {
     const client = new MongoClient(uri, {
       appName: "bedrock-chat-history", maxPoolSize: 3, minPoolSize: 0,
       maxIdleTimeMS: 60_000, serverSelectionTimeoutMS: 3_000,
-      connectTimeoutMS: 3_000, timeoutMS: 5_000,
+      connectTimeoutMS: 3_000, waitQueueTimeoutMS: 5_000, socketTimeoutMS: 5_000,
     });
     shared.chatMongo = client.connect().catch(async (error) => {
       shared.chatMongo = undefined;
@@ -48,7 +62,7 @@ export async function chatLogs() {
 export async function saveChatLog(log: ChatLog): Promise<void> {
   if (!process.env.MONGODB_URI) return;
   try {
-    await (await chatLogs()).replaceOne({ _id: log._id }, log, { upsert: true });
+    await withinLimit((await chatLogs()).replaceOne({ _id: log._id }, log, { upsert: true }));
   } catch {
     // Do not print driver errors, which may contain credentials or connection details.
     console.error(`[chat-history] write failed request=${log._id}`);
@@ -62,7 +76,7 @@ export async function saveChatLog(log: ChatLog): Promise<void> {
 export async function claimChatLog(log: ChatLog): Promise<"claimed" | "duplicate" | "unavailable"> {
   if (!process.env.MONGODB_URI) return "unavailable";
   try {
-    await (await chatLogs()).insertOne(log);
+    await withinLimit((await chatLogs()).insertOne(log));
     return "claimed";
   } catch (error) {
     if ((error as { code?: number })?.code === 11000) return "duplicate";
@@ -74,10 +88,10 @@ export async function claimChatLog(log: ChatLog): Promise<"claimed" | "duplicate
 export type ChatResult = Pick<ChatLog, "status" | "answer" | "error" | "reasoningLevel" | "queries" | "suggestions" | "pages">;
 /** The answer for one recent request, without its conversation history; null when absent or expired. */
 export async function readChatResult(id: string): Promise<ChatResult | null> {
-  const log = await (await chatLogs()).findOne(
+  const log = await withinLimit((await chatLogs()).findOne(
     { _id: id, createdAt: { $gte: new Date(Date.now() - RESULT_TTL_MS) } },
     { projection: { status: 1, answer: 1, error: 1, reasoningLevel: 1, queries: 1, suggestions: 1, pages: 1 } },
-  );
+  ));
   if (!log) return null;
   return { status: log.status, answer: log.answer, error: log.error, reasoningLevel: log.reasoningLevel,
     queries: log.queries ?? [], suggestions: log.suggestions ?? [], pages: log.pages ?? [] };
